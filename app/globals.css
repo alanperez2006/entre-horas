@@ -52,6 +52,9 @@ h1 span::after { position: absolute; content: ""; width: 83%; top: 96%; left: -5
   padding: 1.8vw 3.35% 9.5vw; min-height: 47vw;
 }
 .filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.12fr; gap: 1.35vw; align-items: center; border-bottom: 1px solid var(--rule); padding-bottom: 1.45vw; }
+.dayStatus { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35em 1em; padding: .9em 0 .25em; font-size: clamp(14px,1.12vw,21px); line-height: 1.45; }
+.dayStatus strong { color: var(--sea); }
+.dayStatus strong::before { content: ""; display: inline-block; width: .52em; height: .52em; margin-right: .55em; background: var(--sea); border-radius: 50%; vertical-align: .12em; }
 .filter { position: relative; background: #fff9ef; border-radius: 2em; font-size: clamp(16px,1.39vw,26px); font-weight: 520; height: 2.32em; box-shadow: 0 6px 16px #00545019; }
 .filter:hover, .station[open] summary { background: #d9f2ed; box-shadow: 0 3px 12px #00545030; }
 .filter svg { pointer-events: none; width: 1.15em; height: 1.15em; position: absolute; left: .96em; }

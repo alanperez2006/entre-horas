@@ -1,7 +1,13 @@
 name: Actualizar temperaturas de Entre Horas
 on:
   schedule:
-    - cron: '35 10 * * *'
+    - cron: '35 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - actualizar.py
+      - tests/test_actualizar.py
+      - .github/workflows/temperaturas.yml
   workflow_dispatch:
 
 permissions:

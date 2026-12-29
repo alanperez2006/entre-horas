@@ -7,9 +7,49 @@ import { clock, difference, statistics, temperature } from "./temperature";
 
 const sections = { comparar: "Comparar", historial: "Historial", metodologia: "Metodología" };
 const leads = ["24", "48", "72"];
+const emptyDay = Object.fromEntries([...leads, "observed"].map(key => [key, Array(24).fill(null)]));
 const dateLabel = date => new Date(date + "T12:00:00Z").toLocaleDateString("es-PE", {
   day: "numeric", month: "short", year: "numeric", timeZone: "America/Lima",
 });
+
+function limaCalendar() {
+  const now = new Date();
+  const localDate = value => value.toLocaleDateString("sv-SE", { timeZone: "America/Lima" });
+  const time = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", hour: "numeric", hourCycle: "h23" });
+  return { today: localDate(now), yesterday: localDate(new Date(now.getTime() - 86400000)), hour: Number(time.format(now)) };
+}
+
+function useArchive(initialArchive) {
+  const [archive, setArchive] = useState(initialArchive);
+  useEffect(() => {
+    let active = true;
+    let request;
+    async function refresh() {
+      if (document.visibilityState === "hidden") return;
+      request?.abort();
+      request = new AbortController();
+      try {
+        const response = await fetch("/api/temperaturas", { cache: "no-store", signal: request.signal });
+        if (!response.ok) return;
+        const latest = await response.json();
+        if (active && latest.station === initialArchive.station && Object.keys(latest.days || {}).length) {
+          setArchive(latest);
+        }
+      } catch {
+        // Ante una interrupción, se mantienen los últimos datos disponibles.
+      }
+    }
+    const timer = window.setInterval(refresh, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      request?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [initialArchive.station]);
+  return archive;
+}
 
 function Filter({ icon: Icon, label, value, onChange, children }) {
   return (
@@ -40,7 +80,7 @@ function Station() {
   );
 }
 
-function Detail({ day, hour, setHour, lead }) {
+function Detail({ day, hour, setHour, lead, pending }) {
   const prediction = day[lead][hour];
   const measured = day.observed[hour];
   return (
@@ -50,8 +90,8 @@ function Detail({ day, hour, setHour, lead }) {
         <ThermometerSun size={42} strokeWidth={1.5} aria-hidden="true"/>
       </div>
       <div className="reading">Pronosticado <strong className="predicted">{temperature(prediction)}</strong></div>
-      <div className="reading">Medido <strong>{temperature(measured)}</strong></div>
-      <div className="reading difference">Diferencia <strong>{temperature(difference(prediction, measured))}</strong></div>
+      <div className="reading">Medido <strong>{pending ? "Pendiente" : temperature(measured)}</strong></div>
+      <div className="reading difference">Diferencia <strong>{pending ? "Pendiente" : temperature(difference(prediction, measured))}</strong></div>
       <div className="hourButtons">
         <button aria-label="Hora anterior" disabled={hour === 0} onClick={() => setHour(hour - 1)}><ChevronLeft/></button>
         <span>Hora de Lima</span>
@@ -61,17 +101,20 @@ function Detail({ day, hour, setHour, lead }) {
   );
 }
 
-function History({ day, hour, compare }) {
+function History({ day, hour, compare, pending }) {
+  const measured = day.observed[hour];
   return (
     <div className="history">
       <h2>Cómo cambió el pronóstico para las {clock(hour)}</h2>
-      <p>La estación registró <strong>{temperature(day.observed[hour])}</strong> a esa hora.</p>
+      <p>{Number.isFinite(measured)
+        ? <>La estación registró <strong>{temperature(measured)}</strong> a esa hora.</>
+        : pending ? "La medición de esa hora está pendiente." : "No hay una medición disponible para esa hora."}</p>
       <div className="cards">
         {[...leads].reverse().map(lead => (
           <button key={lead} onClick={() => compare(lead)}>
             <span>{lead} horas antes <ArrowRight size={20}/></span>
             <strong>{temperature(day[lead][hour])}</strong>
-            Diferencia · {temperature(difference(day[lead][hour], day.observed[hour]))}
+            Diferencia · {pending ? "Pendiente" : temperature(difference(day[lead][hour], measured))}
           </button>
         ))}
       </div>
@@ -93,6 +136,7 @@ function Method({ archive }) {
       <p>La estación está en {archive.coordinates.join(", ")} a {archive.elevation} m de altitud.
         El punto de la cuadrícula del modelo está en {archive.grid.join(", ")}.
         Esta distancia también puede influir en la diferencia. La comparación representa el entorno del aeropuerto.</p>
+      <p>El día actual se actualiza cada hora conforme se publican las mediciones. Los pronósticos cubren las 24 horas cuando están disponibles. Las horas futuras y las mediciones pendientes permanecen sin valor hasta que la estación publique el informe correspondiente.</p>
       <h3>Diferencia absoluta</h3>
       <p>Si se pronosticaron 29,9 °C y se midieron 30 °C, la diferencia es 0,1 °C.
         El promedio diario considera solo las horas con ambos valores. Dejamos un espacio en la curva cuando falta un registro.</p>
@@ -100,14 +144,22 @@ function Method({ archive }) {
   );
 }
 
-export default function Atlas({ archive }) {
-  const dates = Object.keys(archive.days).sort().reverse();
-  const [date, setDate] = useState(dates[0]);
-  const [hour, setHour] = useState(15);
+export default function Atlas({ archive: initialArchive }) {
+  const archive = useArchive(initialArchive);
+  const [calendar, setCalendar] = useState(null);
+  const archivedDates = Object.keys(archive.days).sort().reverse();
+  const today = calendar?.today;
+  const dates = today && !archive.days[today] ? [today, ...archivedDates] : archivedDates;
+  const [chosenDate, setDate] = useState(null);
+  const [chosenHour, setHour] = useState(null);
   const [lead, setLead] = useState("24");
   const [section, setSection] = useState("comparar");
-  const [yesterday, setYesterday] = useState("");
-  const day = archive.days[date];
+  const date = chosenDate ?? dates[0];
+  const isToday = date === today;
+  const day = archive.days[date] ?? emptyDay;
+  const lastMeasured = day.observed.findLastIndex(Number.isFinite);
+  const hour = chosenHour ?? (isToday ? (lastMeasured >= 0 ? lastMeasured : calendar.hour) : 15);
+  const pending = isToday && !Number.isFinite(day.observed[hour]) && hour >= calendar.hour;
   const stats = statistics(day, lead);
 
   useEffect(() => {
@@ -117,8 +169,13 @@ export default function Atlas({ archive }) {
     };
     changeSection();
     window.addEventListener("hashchange", changeSection);
-    setYesterday(new Date(Date.now() - 86400000).toLocaleDateString("sv-SE", { timeZone: "America/Lima" }));
-    return () => window.removeEventListener("hashchange", changeSection);
+    const updateCalendar = () => setCalendar(limaCalendar());
+    updateCalendar();
+    const timer = window.setInterval(updateCalendar, 60 * 1000);
+    return () => {
+      window.removeEventListener("hashchange", changeSection);
+      window.clearInterval(timer);
+    };
   }, []);
 
   function navigate(event, key) {
@@ -159,7 +216,7 @@ export default function Atlas({ archive }) {
                 <h2>{section === "comparar" ? "Explorar y comparar" : "Historial"}</h2>
                 <Station/>
                 <Filter icon={CalendarDays} label="Fecha" value={date} onChange={setDate}>
-                  {dates.map(d => <option key={d} value={d}>{d === yesterday ? "Ayer" : dateLabel(d)}</option>)}
+                  {dates.map(d => <option key={d} value={d}>{d === today ? "Hoy" : d === calendar?.yesterday ? "Ayer" : dateLabel(d)}</option>)}
                 </Filter>
                 {section === "comparar" ? (
                   <Filter icon={Layers} label="Anticipación" value={lead} onChange={setLead}>
@@ -171,8 +228,14 @@ export default function Atlas({ archive }) {
                   </Filter>
                 )}
               </div>
+              {isToday && <div className="dayStatus" role="status">
+                <strong>Hoy · En curso</strong>
+                <span>{lastMeasured >= 0
+                  ? `Última medición a las ${clock(lastMeasured)} · ${day.observed.filter(Number.isFinite).length} de 24 horas registradas.`
+                  : "Aún no hay mediciones publicadas para hoy."} Actualización cada hora.</span>
+              </div>}
               {section === "historial" ? (
-                <History day={day} hour={hour} compare={h => { setLead(h); window.location.hash = "comparar"; }}/>
+                <History day={day} hour={hour} pending={pending} compare={h => { setLead(h); window.location.hash = "comparar"; }}/>
               ) : (
                 <>
                   <div className="dashboard">
@@ -181,7 +244,7 @@ export default function Atlas({ archive }) {
                       <Chart predicted={day[lead]} observed={day.observed} hour={hour} selectHour={setHour}/>
                       <div className="legend"><span>Pronosticado</span><span>Medido</span></div>
                     </div>
-                    <Detail day={day} hour={hour} setHour={setHour} lead={lead}/>
+                    <Detail day={day} hour={hour} setHour={setHour} lead={lead} pending={pending}/>
                   </div>
                   <div className="stats">
                     <div>Horas comparadas<strong>{stats.count} de 24</strong></div>
@@ -193,7 +256,7 @@ export default function Atlas({ archive }) {
             </>
           )}
           <footer>
-            <span>Datos hasta el {dateLabel(dates[0])} · Hora de Lima</span>
+            <span>Datos cargados hasta el {dateLabel(archivedDates[0])} · Hora de Lima</span>
             <span><a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://mesonet.agron.iastate.edu/sites/obhistory.php?station=SPJC&network=PE__ASOS">Iowa Environmental Mesonet</a></span>
           </footer>
         </section>

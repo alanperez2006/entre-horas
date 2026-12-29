@@ -12,7 +12,7 @@ El proceso en Python consulta los [pronósticos archivados de Open-Meteo](https:
 
 Los registros se cruzan en hora local de Lima (UTC−5), en °C. Se excluyen del promedio los pares incompletos. La diferencia media absoluta es la suma de las diferencias absolutas dividida por las horas comparables. Las observaciones de SPJC se publican con precisión de grados enteros.
 
-La primera actualización carga los últimos 30 días completos. Las siguientes conservan el historial, recuperan días omitidos y revisan la última semana. El archivo `data/spjc.json` contiene una serie por plazo y otra de observaciones por fecha, con posiciones de 0 a 23. Cada actualización se escribe de forma atómica. Si un dato desaparece temporalmente, se conserva su último valor disponible.
+La primera actualización carga los últimos 30 días completos y el día en curso. Las siguientes conservan el historial, recuperan días omitidos y revisan la última semana. Hoy se muestran los pronósticos disponibles para las 24 horas y las mediciones publicadas hasta el momento. Las horas futuras quedan pendientes. El archivo `data/spjc.json` contiene una serie por plazo y otra de observaciones por fecha, con posiciones de 0 a 23. Cada actualización se escribe de forma atómica. Si un dato desaparece temporalmente, se conserva su último valor disponible. Las mediciones se publican según su disponibilidad en IEM y pueden llegar después de la hora programada.
 
 ## Desarrollo
 
@@ -32,7 +32,7 @@ npm run build
 npm start
 ```
 
-El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está preparado para ejecutar la actualización diaria a las 05:35 de Lima en `main`. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda solo el archivo de datos. La web lee este archivo al compilar, por lo que el alojamiento debe generar una nueva versión tras cada actualización.
+El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está programado cada hora, al minuto 35, en `main`. También se ejecuta cuando cambia el proceso de actualización en esa rama y se puede iniciar manualmente. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda solo el archivo de datos. El alojamiento genera una versión de producción tras cada actualización. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los datos de la última versión publicada sin perder la selección de fecha y hora.
 
 ## ETL original en SQL Server
 
