@@ -32,7 +32,7 @@ npm run build
 npm start
 ```
 
-El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está programado cada hora, al minuto 35, en `main`. También se ejecuta cuando cambia el proceso de actualización en esa rama y se puede iniciar manualmente. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda solo el archivo de datos. El alojamiento genera una versión de producción tras cada actualización. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los datos de la última versión publicada sin perder la selección de fecha y hora.
+El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está programado cada hora, al minuto 05, en `main`. También se ejecuta cuando cambia el proceso de actualización en esa rama y se puede iniciar manualmente. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda solo el archivo de datos. El alojamiento debe generar una versión de producción tras cada actualización. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los datos de la última versión publicada sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
 
 ## ETL original en SQL Server
 
