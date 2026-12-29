@@ -1,24 +1,43 @@
-# Weather Data ETL Pipeline (Python & Microsoft SQL Server)
+# Entre Horas
 
-Pipeline ETL automatizado en Python para la ingesta, limpieza, estructuración y almacenamiento de métricas ambientales por hora provenientes de una API REST pública hacia una base de datos relacional en Microsoft SQL Server.
+¿Cuánto se acercó el pronóstico a la temperatura registrada en el aeropuerto Jorge Chávez? Entre Horas compara por hora los pronósticos de Open-Meteo con los informes meteorológicos de la estación SPJC, en el Callao. La interfaz Atlas costero está hecha en Next.js y React.
 
-## Arquitectura del Pipeline
+- **Comparar** permite elegir un día y una anticipación de 24, 48 o 72 horas. Usa el puntero, el tacto o las flechas del teclado para elegir una hora.
+- **Historial** muestra cómo cambió el pronóstico para esa hora entre los tres plazos. Al elegir uno se abre su curva diaria.
+- **Metodología** explica de dónde provienen las series, qué representan y cómo se comparan.
 
-1. **Extracción (E):** Consumo de datos semiestructurados en formato JSON desde la API REST de Open-Meteo mediante peticiones HTTP validadas con `requests`.
-2. **Transformación (T):** Desempaquetado del payload JSON, normalización de campos temporales a formato ISO (`datetime`), validación de valores nulos y estructuración en tuplas tipadas.
-3. **Carga (L):** Inserción por lotes en Microsoft SQL Server mediante conexión ODBC (`pyodbc`). Se implementa la instrucción **T-SQL `MERGE`** para garantizar idempotencia en la clave compuesta `(City, MetricTimestamp)` y evitar duplicados.
+## Datos
 
-## Stack Tecnológico
+El proceso en Python consulta los [pronósticos archivados de Open-Meteo](https://open-meteo.com/en/docs/previous-runs-api) para la posición y altitud de [SPJC](https://mesonet.agron.iastate.edu/sites/site.php?network=PE__ASOS&station=SPJC) y las [observaciones de Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/download.phtml?network=PE__ASOS). Las series de Open-Meteo corresponden a anticipaciones fijas. La página identifica el punto de cuadrícula del modelo y el lugar de la medición.
 
-* **Lenguaje:** Python 3.x
-* **Base de Datos:** Microsoft SQL Server
-* **Librerías:** `requests`, `pyodbc`, `python-dotenv`
-* **Herramientas:** Visual Studio Code, SSMS, Git
+Los registros se cruzan en hora local de Lima (UTC−5), en °C. Se excluyen del promedio los pares incompletos. La diferencia media absoluta es la suma de las diferencias absolutas dividida por las horas comparables. Las observaciones de SPJC se publican con precisión de grados enteros.
 
-## Estructura del Repositorio
+La primera actualización carga los últimos 30 días completos. Las siguientes conservan el historial, recuperan días omitidos y revisan la última semana. El archivo `data/spjc.json` contiene una serie por plazo y otra de observaciones por fecha, con posiciones de 0 a 23. Cada actualización se escribe de forma atómica. Si un dato desaparece temporalmente, se conserva su último valor disponible.
 
-```text
-├── .gitignore
-├── pipeline_sql.py        # Script del flujo ETL
-├── requirements.txt       # Dependencias del proyecto
-└── README.md              # Documentación técnica
+## Desarrollo
+
+Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.
+
+```sh
+npm ci
+npm run dev
+```
+
+Abre http://localhost:3000. Para validar el procesamiento, descargar los datos recientes y generar la versión de producción, ejecuta lo siguiente.
+
+```sh
+python -m unittest discover -s tests
+python actualizar.py
+npm run build
+npm start
+```
+
+El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está preparado para ejecutar la actualización diaria a las 05:35 de Lima en `main`. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda solo el archivo de datos. La web lee este archivo al compilar, por lo que el alojamiento debe generar una nueva versión tras cada actualización.
+
+## ETL original en SQL Server
+
+`pipeline_sql.py` sigue disponible para consultar el pronóstico del día de Lima y actualizar temperatura, humedad y presión mediante `MERGE` en `LimaHourlyMetrics`. Requiere las dependencias de `requirements.txt`, ODBC Driver 17, SQL Server y la tabla existente. Acepta las variables `DB_SERVER`, `DB_NAME` y `DB_TRUSTED_CONNECTION`. El historial web de SPJC se puede generar de forma independiente.
+
+## Créditos
+
+Datos de [Open-Meteo](https://open-meteo.com/) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) y observaciones de [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/). Entre Horas alinea las horas, agrupa las series y calcula las diferencias. La imagen de portada es una recreación de la Costa Verde generada para el proyecto.
