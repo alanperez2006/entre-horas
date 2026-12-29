@@ -95,22 +95,27 @@ def merge_days(days, start, stop, readings, series):
                     previous[hour] = records[key]
 
 
-def update():
-    stop = datetime.now(LIMA).date()
+def update(now=None):
+    now = (now or datetime.now(LIMA)).astimezone(LIMA)
+    today = now.date()
+    stop = today + timedelta(days=1)
     archive = json.loads(ARCHIVE.read_text(encoding="utf-8")) if ARCHIVE.exists() else {"days": {}}
     days = archive["days"]
     # Recupera días omitidos y vuelve a consultar la semana más reciente por correcciones.
-    start = stop - timedelta(days=30)
+    start = today - timedelta(days=30)
     if days:
-        start = min(date.fromisoformat(max(days)), stop - timedelta(days=7))
+        start = min(date.fromisoformat(max(days)), today - timedelta(days=7))
+    latest_hour = now.strftime("%Y-%m-%dT%H:00")
     while start < stop:
         end = min(stop, start + timedelta(days=30))
         readings = observations(start, end)
+        # Los pronósticos cubren todo el día; la estación solo puede medir horas transcurridas.
+        readings = {key: value for key, value in readings.items() if key <= latest_hour}
         series, grid = forecasts(start, end)
         merge_days(days, start, end, readings, series)
         start = end
-    if not days or not any(value is not None for value in days[max(days)]["observed"]):
-        raise ValueError("El último día sigue sin observaciones. Se conserva el archivo anterior.")
+    # Incluso antes del primer METAR del día, se publican los pronósticos disponibles.
+    # Los registros anteriores quedan intactos y las horas sin medición conservan null.
     archive.update(station=STATION, coordinates=[LATITUDE, LONGITUDE], elevation=13, grid=grid,
                    timezone="America/Lima", sources={"forecast": OPEN_METEO, "observed": IEM})
     ARCHIVE.parent.mkdir(exist_ok=True)
