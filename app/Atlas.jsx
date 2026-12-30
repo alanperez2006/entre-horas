@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Layers, MapPin, ThermometerSun } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown, Clock3, ChevronLeft, ChevronRight, Layers, MapPin, ThermometerSun } from "lucide-react";
 import Chart from "./Chart";
+import Filter from "./Filter";
 import { clock, difference, statistics, temperature } from "./temperature";
 
 const sections = { comparar: "Comparar", historial: "Historial", metodologia: "Metodología" };
@@ -51,16 +52,29 @@ function useArchive(initialArchive) {
   return archive;
 }
 
-function Filter({ icon: Icon, label, value, onChange, children }) {
-  return (
-    <label className="filter">
-      <Icon aria-hidden="true" />
-      <select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>
-        {children}
-      </select>
-      <ChevronDown aria-hidden="true" />
-    </label>
-  );
+const weekday = new Intl.DateTimeFormat("es-PE", { weekday: "long", timeZone: "America/Lima" });
+const shortDate = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", timeZone: "America/Lima" });
+
+function dateOption(value, calendar) {
+  const date = new Date(value + "T12:00:00Z");
+  const relative = value === calendar?.today ? "Hoy" : value === calendar?.yesterday ? "Ayer" : null;
+  const name = weekday.format(date);
+  return {
+    value, label: relative ?? dateLabel(value),
+    title: relative ?? name[0].toUpperCase() + name.slice(1), detail: dateLabel(value),
+  };
+}
+
+function leadOption(value, date, hour) {
+  const days = Number(value) / 24;
+  // Lima usa UTC−5 todo el año. Restamos días completos y conservamos la hora elegida.
+  const issued = new Date(date + "T12:00:00Z");
+  issued.setUTCDate(issued.getUTCDate() - days);
+  return {
+    value, label: value + " h de anticipación", badge: value + " h",
+    title: days === 1 ? "1 día antes" : days + " días antes",
+    detail: shortDate.format(issued) + " · " + clock(hour),
+  };
 }
 
 function Station() {
@@ -128,7 +142,7 @@ function Method({ archive }) {
       <h2>Cómo hacemos la comparación</h2>
       <h3>Pronóstico</h3>
       <p>Consultamos los pronósticos archivados por <a href="https://open-meteo.com/en/docs/previous-runs-api">Open-Meteo</a>
-        {" "}con 24, 48 y 72 horas de anticipación. Cada plazo se refiere a la hora que elegiste. El historial muestra esos tres cortes.</p>
+        {" "}con 24, 48 y 72 horas de anticipación. Por ejemplo, para las 15:00 del martes, puedes ver qué se esperaba el lunes (24 h antes), el domingo (48 h antes) o el sábado (72 h antes) a las 15:00. En los tres casos se compara con la misma medición del martes.</p>
       <h3>Medición</h3>
       <p>Usamos los informes horarios del aeropuerto Jorge Chávez (SPJC) publicados por
         {" "}<a href="https://mesonet.agron.iastate.edu/request/download.phtml?network=PE__ASOS">Iowa Environmental Mesonet</a>.
@@ -215,17 +229,14 @@ export default function Atlas({ archive: initialArchive }) {
               <div className="filters">
                 <h2>{section === "comparar" ? "Explorar y comparar" : "Historial"}</h2>
                 <Station/>
-                <Filter icon={CalendarDays} label="Fecha" value={date} onChange={setDate}>
-                  {dates.map(d => <option key={d} value={d}>{d === today ? "Hoy" : d === calendar?.yesterday ? "Ayer" : dateLabel(d)}</option>)}
-                </Filter>
+                <Filter kind="date" icon={CalendarDays} label="Fecha" value={date} onChange={setDate}
+                  options={dates.map(d => dateOption(d, calendar))}/>
                 {section === "comparar" ? (
-                  <Filter icon={Layers} label="Anticipación" value={lead} onChange={setLead}>
-                    {leads.map(h => <option key={h} value={h}>{h} h de anticipación</option>)}
-                  </Filter>
+                  <Filter key="lead" kind="lead" icon={Layers} label="Anticipación" value={lead} onChange={setLead}
+                    options={leads.map(h => leadOption(h, date, hour))}/>
                 ) : (
-                  <Filter icon={Layers} label="Hora" value={hour} onChange={h => setHour(Number(h))}>
-                    {day.observed.map((_, i) => <option key={i} value={i}>{clock(i)}</option>)}
-                  </Filter>
+                  <Filter key="hour" kind="hour" icon={Clock3} label="Hora" value={hour} onChange={setHour}
+                    options={day.observed.map((_, i) => ({ value: i, label: clock(i) }))}/>
                 )}
               </div>
               {isToday && <div className="dayStatus" role="status">
