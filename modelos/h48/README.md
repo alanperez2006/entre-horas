@@ -1,6 +1,6 @@
 # Fase 6.1 · Predicciones para el Callao a 48 horas
 
-El modelo local utiliza las mediciones previas del aeropuerto Jorge Chávez y el calendario. El híbrido corrige GFS y se conserva como comparación. Los dos se entrenaron por separado de los modelos de 24 horas. La web y el diario de emisiones de 24 horas mantienen su funcionamiento.
+El modelo local utiliza las mediciones previas del aeropuerto Jorge Chávez y el calendario. El híbrido corrige GFS y se conserva como comparación. Los dos se entrenaron por separado de los modelos de 24 horas. La web conserva su fuente durante la evaluación.
 
 Para pronosticar el viernes a las 15:00 desde el miércoles a las 15:00, con una hora de margen, la última medición procede del miércoles a las 14:00. Para comparar a la misma hora se usa el martes a las 15:00. Las ventanas de medias y cambios respetan el mismo límite de disponibilidad.
 
@@ -18,7 +18,7 @@ Para pronosticar el viernes a las 15:00 desde el miércoles a las 15:00, con una
 
 Se seleccionó el local según el [protocolo](protocolo.md). En el corte de 2026 redujo el error medio un 36,8 % frente a Open-Meteo y un 8,7 % frente a repetir la última temperatura. Superó a Open-Meteo en todos los meses salvo enero y a la última lectura en todos salvo mayo. El sesgo fue de −0,111 °C. La última lectura entera quedó dentro de ±1 °C más veces (84,1 % frente a 75,3 %), pero tuvo errores grandes más pronunciados. El percentil 90 del error absoluto fue de 2,00 °C para la última lectura y 1,56 °C para el modelo.
 
-Sobre las 8.679 horas con los tres márgenes, el error del local fue de 0,721, 0,723 y 0,726 °C con una, dos y tres horas de demora. Estas demoras son simuladas. La evaluación en vivo a 48 horas sigue pendiente.
+Sobre las 8.679 horas con los tres márgenes, el error del local fue de 0,721, 0,723 y 0,726 °C con una, dos y tres horas de demora. Estas demoras son simuladas. La evaluación en vivo continúa en la [fase 6.3](../../sombra/README.md).
 
 [Validación 2024–2025](resultados/) · [Evaluación retrospectiva 2026](prueba_2026/) · [Fuentes y créditos](../../historico/README.md)
 

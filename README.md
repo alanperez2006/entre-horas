@@ -26,9 +26,11 @@ La [fase 5](modelos/prueba_2026/README.md) evalúa los modelos fijados sobre el 
 
 La [fase 6](sombra/README.md) guarda predicciones en paralelo sin modificar la web. El [seguimiento en vivo](datos/incremental/sombra/README.md) recoge la cobertura y los errores frente a Open-Meteo y la última lectura de SPJC.
 
-La [fase 6.1](modelos/h48/README.md) entrena y evalúa el pronóstico local a 48 horas. El modelo de 48 horas permanece separado del seguimiento en vivo a 24 horas.
+La [fase 6.1](modelos/h48/README.md) entrena y evalúa el pronóstico local a 48 horas. Sus archivos se conservan por separado.
 
 La [fase 6.2](modelos/h72/README.md) evalúa el pronóstico propio a 72 horas con los datos del Jorge Chávez.
+
+La [fase 6.3](sombra/README.md) ejecuta los modelos de 24, 48 y 72 h en paralelo. El [informe conjunto](datos/incremental/sombra/README.md) compara los tres plazos con Open-Meteo sobre las mismas horas de SPJC.
 
 ## Desarrollo
 
