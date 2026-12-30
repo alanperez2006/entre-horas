@@ -113,5 +113,14 @@ if __name__ == "__main__":
     parser.add_argument("--desde", type=date.fromisoformat, help="Revisar desde AAAA-MM-DD en Lima")
     args = parser.parse_args()
     result = update(since=args.desde)
+    # El bot ya incluye datos/incremental en el commit. Una avería del modelo
+    # no debe impedir la publicación de la observación ni del pronóstico web.
+    try:
+        from sombra.seguimiento import run
+        run()
+    except Exception as exc:
+        print("::error::Fallo en la evaluación en paralelo de SPJC")
+        print(dumps({"error_sombra": str(exc)}), flush=True)
+        raise SystemExit(2)
     if result["errores"]:
         raise SystemExit(2)
