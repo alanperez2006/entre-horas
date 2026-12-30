@@ -32,6 +32,21 @@ La [fase 6.2](modelos/h72/README.md) evalúa el pronóstico propio a 72 horas co
 
 La [fase 6.3](sombra/README.md) ejecuta los modelos de 24, 48 y 72 h en paralelo. El [informe conjunto](datos/incremental/sombra/README.md) compara los tres plazos con Open-Meteo sobre las mismas horas de SPJC.
 
+## Fases 7.1 y 7.2 · Pronóstico propio y metodología
+
+La portada y `/api/temperaturas` usan la misma fuente al compilar. La configuración pública sigue usando Open-Meteo por defecto. La sección Metodología identifica la fuente activa y muestra los errores de la prueba histórica de 2026 por plazo, separados del [seguimiento en vivo](datos/incremental/sombra/README.md).
+
+Para probar el pronóstico propio en una copia local después de instalar las dependencias, ejecuta en Bash
+
+```sh
+ENTRE_HORAS_FORECAST=local npm run build
+npm start
+```
+
+Este modo lee los diarios de `datos/incremental/sombra/`, `h48/` y `h72/`. Requiere al menos una emisión válida por plazo. Conserva las observaciones de SPJC y muestra la fecha y hora de emisión de cada pronóstico. Las horas anteriores a la primera emisión y los huecos quedan sin pronóstico. Las mediciones futuras quedan pendientes. Los cálculos solo incluyen pares disponibles.
+
+Para volver a Open-Meteo, recompila con `ENTRE_HORAS_FORECAST=open-meteo` o sin la variable. El cierre de la prueba en vivo no cambia la fuente automáticamente.
+
 ## Desarrollo
 
 Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.
@@ -45,7 +60,7 @@ Abre http://localhost:3000. Para validar el procesamiento, descargar los datos r
 
 ```sh
 python -m unittest discover -s tests
-node --test tests/accuracy.test.mjs
+node --test tests/*.test.mjs
 python actualizar.py
 npm run build
 npm start

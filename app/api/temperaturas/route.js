@@ -1,7 +1,7 @@
-import archive from "../../../data/spjc.json";
+import { getArchive } from "../../archive.mjs";
 
 export const dynamic = "force-static";
 
 export function GET() {
-  return Response.json(archive);
+  return Response.json(getArchive());
 }

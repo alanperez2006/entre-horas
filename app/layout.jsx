@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Entre Horas · Pronóstico y medición en el Callao",
-  description: "Compara la temperatura prevista por Open-Meteo con la registrada en la estación Jorge Chávez.",
+  description: "Compara cada pronóstico a 24, 48 y 72 horas con la temperatura registrada en el aeropuerto Jorge Chávez.",
 };
 
 export default function Layout({ children }) {
