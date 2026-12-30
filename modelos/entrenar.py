@@ -100,25 +100,31 @@ def predict(model, design_pair, index):
     return forecast
 
 
+def forecast_year(data, designs, models, year):
+    frames = []
+    index = data.index[data.index.year == year]
+    for delay, pair in designs.items():
+        last = pair["local"][1]
+        rows = pd.DataFrame({
+            "observado": data[TARGET], "ultima": last, "hace_48h": data[TARGET].shift(48),
+            "open_meteo": data.meteo_24h_c, "gfs": data.gfs_24h_c,
+            "cambio": last.diff(24).abs(),
+        }, index=index)
+        for kind, model in models.items():
+            rows[kind] = predict(model, pair[kind], index)
+        rows["demora"] = delay
+        frames.append(rows)
+    return frames
+
+
 def evaluate(data, designs):
     logs, frames = [], []
     for year in YEARS:
-        index = data.index[data.index.year == year]
         models = {}
         for kind in KINDS:
             models[kind], audit = fit(data, designs, year, kind)
             logs.append(audit)
-        for delay, pair in designs.items():
-            last = pair["local"][1]
-            rows = pd.DataFrame({
-                "observado": data[TARGET], "ultima": last, "hace_48h": data[TARGET].shift(48),
-                "open_meteo": data.meteo_24h_c, "gfs": data.gfs_24h_c,
-                "cambio": last.diff(24).abs(),
-            }, index=index)
-            for kind, model in models.items():
-                rows[kind] = predict(model, pair[kind], index)
-            rows["demora"] = delay
-            frames.append(rows)
+        frames.extend(forecast_year(data, designs, models, year))
     return pd.concat(frames).sort_index(kind="stable"), logs
 
 
@@ -144,8 +150,9 @@ def summarize(rows):
         for name, errors in values.sub(sample.observado, axis=0).items():
             records.append(dict(grupo=section, valor=label, modelo=name, **metrics(errors)))
 
-    add("total", "2024-2025", main)
-    add("grados_enteros", "2024-2025", main, rounded=True)
+    label = "-".join(map(str, sorted(main.index.year.unique())))
+    add("total", label, main)
+    add("grados_enteros", label, main, rounded=True)
     for key, groups in (("anio", main.index.year), ("hora", main.index.hour),
                         ("mes", main.index.strftime("%Y-%m"))):
         for label, sample in main.groupby(groups):

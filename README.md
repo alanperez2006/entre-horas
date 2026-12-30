@@ -22,6 +22,8 @@ La [fase 2](etl/README.md) mantiene el historial y reconstruye SQLite. La [fase 
 
 La [fase 4](modelos/README.md) entrena y valida dos modelos a 24 h. El candidato principal utiliza las observaciones de SPJC y el calendario.
 
+La [fase 5](modelos/prueba_2026/README.md) evalúa los modelos fijados sobre el corte de 2026. El modelo local obtuvo un error medio absoluto de 0,634 °C en 8.691 horas comparables. El resultado es retrospectivo.
+
 ## Desarrollo
 
 Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.
