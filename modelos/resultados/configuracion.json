@@ -1,0 +1,22 @@
+{
+  "horizonte_h": 24,
+  "demoras_h": [
+    1,
+    2,
+    3
+  ],
+  "validaciones": [
+    2024,
+    2025
+  ],
+  "parametros": {
+    "max_iter": 120,
+    "max_leaf_nodes": 15,
+    "learning_rate": 0.065,
+    "min_samples_leaf": 50,
+    "l2_regularization": 10,
+    "early_stopping": false,
+    "loss": "squared_error",
+    "random_state": 42
+  }
+}

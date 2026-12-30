@@ -1,0 +1,4 @@
+modelo,referencia,n,diferencia_mae,inferior_95,superior_95
+local,ultima,17075,-0.049773,-0.067561,-0.030898
+hibrido,ultima,17075,-0.051756,-0.072678,-0.026764
+hibrido,local,17075,-0.001983,-0.015289,0.012027
