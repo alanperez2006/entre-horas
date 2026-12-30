@@ -47,6 +47,10 @@ Este modo lee los diarios de `datos/incremental/sombra/`, `h48/` y `h72/`. Requi
 
 Para volver a Open-Meteo, recompila con `ENTRE_HORAS_FORECAST=open-meteo` o sin la variable. El cierre de la prueba en vivo no cambia la fuente automáticamente.
 
+## Fase 7.3 · Evaluación en vivo
+
+El [informe de seguimiento](datos/incremental/sombra/README.md) compara ambos pronósticos a 24, 48 y 72 h con las observaciones del Jorge Chávez. El período común va del 2 de enero de 2027 a las 14:00 al 16 de enero a las 13:00, hora de Lima. El [detalle horario](datos/incremental/sombra/evaluacion.csv) permite revisar las exclusiones. El [criterio de evaluación](sombra/README.md#fase-73--evaluación-en-vivo) orienta la decisión manual de la fase 7.4.
+
 ## Desarrollo
 
 Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.

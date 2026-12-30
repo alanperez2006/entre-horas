@@ -2,24 +2,14 @@
 from collections import Counter
 from contextlib import closing
 from datetime import datetime
-import math
 import sqlite3
-from statistics import mean
 
 from etl.almacen import DB, dumps, iso, replace_file
 from modelos.plazos import HORIZONS, subfolder
 from .emision import FOLDER, HOUR, clock, download, emit, parse
+from .evaluacion import WINDOW, evaluate, metrics, review, save_detail
 
-WINDOW = 14 * 24
 LABELS = {"local": "Entre Horas", "ultima": "Última lectura", "meteo": "Open-Meteo"}
-
-
-def metrics(errors):
-    if not errors:
-        return None
-    return dict(mae=mean(map(abs, errors)), sesgo=mean(errors),
-                rmse=math.sqrt(mean(x*x for x in errors)),
-                dentro_1c=100*mean(abs(x) <= 1 for x in errors))
 
 
 def assess(records, observed, first, end, now, horizon=24):
@@ -74,21 +64,14 @@ def section(title, first, last, counts, scores):
 
 def common_scores(logs, observed, first, last, now):
     """Una hora solo entra si las tres parejas se emitieron y SPJC ya la midió."""
-    common = {t: v for t, v in observed.items()
-              if first <= t <= last and t <= now and v is not None
-              and all(logs[h].get(t, {}).keys() >= {"local", "meteo"} for h in HORIZONS)}
-    scores = {}
-    for h in HORIZONS:
-        scores[h] = {key: metrics([logs[h][t][kind][field] - value for t, value in common.items()])
-                     for key, kind, field in (("local", "local", "local_c"),
-                                              ("ultima", "local", "ultima_c"),
-                                              ("meteo", "meteo", "open_meteo_c"))}
-    return len(common), scores
+    result = evaluate(logs, observed, first, last, now)
+    return result.count, result.scores
 
 
-def joint_section(title, logs, observed, first, last, now):
-    count, scores = common_scores(logs, observed, first, last, now)
-    elapsed = max(0, min(WINDOW, (now-first)//HOUR + 1))
+def joint_section(title, logs, observed, first, last, now, folder=None):
+    result = evaluate(logs, observed, first, last, now)
+    count, scores = result.count, result.scores
+    elapsed = len(result.rows)
     lines = [f"## {title}", "", f"Del {first:%d/%m/%Y %H:%M} al {last:%d/%m/%Y %H:%M}.",
              "", f"**{count} de {WINDOW} horas comparables** · {elapsed} transcurridas.",
              "", "Cada hora requiere una medición de SPJC y los pronósticos de Entre Horas "
@@ -100,6 +83,9 @@ def joint_section(title, logs, observed, first, last, now):
             lines.append(f"| {h} h | {m['local']['mae']:.3f} | {m['meteo']['mae']:.3f} | "
                          f"{m['ultima']['mae']:.3f} |")
         lines.append("")
+    if folder is not None:
+        save_detail(folder, result)
+        lines += review(result)
     return lines
 
 
@@ -127,7 +113,7 @@ def report(db, folder, batches, now):
     if len(starts) == len(HORIZONS):
         first = max(starts)
         last = first + (WINDOW-1)*HOUR
-        lines += joint_section("Comparación conjunta · primeros 14 días", logs, observed, first, last, now)
+        lines += joint_section("Comparación conjunta · primeros 14 días", logs, observed, first, last, now, folder)
         if current > last:
             lines += joint_section("Comparación conjunta · últimos 14 días", logs, observed,
                                    current-(WINDOW-1)*HOUR, current, now)
