@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, ChevronDown, Clock3, ChevronLeft, ChevronRight, Layers, MapPin, ThermometerSun, Info, Check } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown, Clock3, ChevronLeft, ChevronRight, Layers, MapPin, ThermometerSun, Info, Check, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import Chart from "./Chart";
 import Filter from "./Filter";
-import { clock, compareAccuracy, difference, forecastLeads, statistics, temperature } from "./temperature";
+import { clock, compareAccuracy, forecastLeads, signedDifference, signedTemperature, statistics, temperature } from "./temperature";
 
 const sections = { comparar: "Comparar", historial: "Historial", metodologia: "Metodología" };
 const leads = forecastLeads;
@@ -94,9 +94,23 @@ function Station() {
   );
 }
 
+const directionKinds = {
+  above: { label: "Por encima", detail: "Por encima de la medición", Icon: ArrowUpRight },
+  below: { label: "Por debajo", detail: "Por debajo de la medición", Icon: ArrowDownRight },
+  equal: { label: "Coincidencia", detail: "Coincide con la medición", Icon: Minus },
+};
+
+function ErrorDirection({ error }) {
+  if (error === null) return null;
+  const key = error > 0 ? "above" : error < 0 ? "below" : "equal";
+  const { detail, Icon } = directionKinds[key];
+  return <span className={`directionHint direction-${key}`}><Icon size={17} strokeWidth={2} aria-hidden="true"/>{detail}</span>;
+}
+
 function Detail({ day, hour, setHour, lead, pending }) {
   const prediction = day[lead][hour];
   const measured = day.observed[hour];
+  const error = signedDifference(prediction, measured);
   return (
     <aside>
       <div className="detailHeader">
@@ -105,7 +119,10 @@ function Detail({ day, hour, setHour, lead, pending }) {
       </div>
       <div className="reading">Pronosticado <strong className="predicted">{temperature(prediction)}</strong></div>
       <div className="reading">Medido <strong>{pending ? "Pendiente" : temperature(measured)}</strong></div>
-      <div className="reading difference">Diferencia <strong>{pending ? "Pendiente" : temperature(difference(prediction, measured))}</strong></div>
+      <div className="hourError">
+        <div className="reading difference">Error <strong className={error === null ? undefined : error > 0 ? "direction-above" : error < 0 ? "direction-below" : "direction-equal"}>{pending ? "Pendiente" : signedTemperature(error)}</strong></div>
+        <ErrorDirection error={error}/>
+      </div>
       <div className="hourButtons">
         <button aria-label="Hora anterior" disabled={hour === 0} onClick={() => setHour(hour - 1)}><ChevronLeft/></button>
         <span>Hora de Lima</span>
@@ -129,6 +146,67 @@ const accuracyNumber = new Intl.NumberFormat("es-PE", {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
 });
 const accuracyLabel = mean => mean === null ? "Sin dato" : accuracyNumber.format(mean).replace(".", ",") + " °C";
+
+function DailyBehavior({ stats, lead, date }) {
+  const { count, above, below, equal, bias } = stats;
+  const entries = [
+    { kind: "above", value: above },
+    { kind: "below", value: below },
+    { kind: "equal", value: equal },
+  ];
+  const largest = Math.max(above, below, equal);
+  const mostFrequent = entries.filter(entry => entry.value === largest);
+  let conclusion;
+  if (!count) conclusion = "Aún no hay horas con pronóstico y medición disponibles.";
+  else if (mostFrequent.length > 1) {
+    const labels = new Intl.ListFormat("es-PE", { style: "long", type: "conjunction" }).format(
+      mostFrequent.map(entry => "«" + directionKinds[entry.kind].label.toLowerCase() + "»"));
+    conclusion = `Los resultados más frecuentes fueron ${labels} (${largest} de ${count} horas cada uno).`;
+  } else if (mostFrequent[0].kind === "equal") {
+    conclusion = `El pronóstico coincidió con la medición en ${equal} de las ${count} horas comparadas.`;
+  } else {
+    const label = mostFrequent[0].kind === "above" ? "por encima" : "por debajo";
+    conclusion = `El pronóstico estuvo ${label} de la medición en ${largest} de las ${count} horas comparadas.`;
+  }
+
+  const biasText = bias === null ? "Se calcula cuando hay mediciones comparables."
+    : Math.abs(bias) < 0.005 ? "El error medio con signo es cercano a cero."
+    : `En promedio, el pronóstico quedó ${bias > 0 ? "por encima" : "por debajo"} de la medición.`;
+
+  return (
+    <section className="behaviorSummary" aria-labelledby="behavior-title">
+      <div className="behaviorHeading">
+        <div>
+          <h2 id="behavior-title">Comportamiento del pronóstico</h2>
+          <p>{lead} h de anticipación · {dateLabel(date)}</p>
+        </div>
+        <span className="behaviorCoverage"><strong>{count} de 24</strong> horas comparadas</span>
+      </div>
+      <div className="behaviorPanel">
+        <div className="behaviorDistribution">
+          <div className="behaviorCounts">
+            {entries.map(({ kind, value }) => {
+              const { label, Icon } = directionKinds[kind];
+              return <div className="behaviorCount" key={kind}>
+                <span className={`behaviorLabel direction-${kind}`}><Icon size={19} aria-hidden="true"/>{label}</span>
+                <strong>{count ? value : "—"} <small>{value === 1 ? "hora" : "horas"}</small></strong>
+              </div>;
+            })}
+          </div>
+          <div className="behaviorTrack" aria-hidden="true">
+            {entries.map(({ kind, value }) => <span key={kind} className={`behaviorSegment segment-${kind}`} style={{ width: `${count ? value / count * 100 : 0}%` }}/>)}
+          </div>
+          <p className="behaviorConclusion" role="status">{conclusion}</p>
+        </div>
+        <div className="behaviorBias">
+          <span>Error medio con signo</span>
+          <strong className={bias === null || Math.abs(bias) < 0.005 ? "direction-equal" : bias > 0 ? "direction-above" : "direction-below"}>{signedTemperature(bias, 2)}</strong>
+          <p>{biasText}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function AccuracySummary({ days, date }) {
   const [period, setPeriod] = useState("day");
@@ -192,13 +270,17 @@ function History({ day, hour, compare, pending }) {
         ? <>La estación registró <strong>{temperature(measured)}</strong> a esa hora.</>
         : pending ? "La medición de esa hora está pendiente." : "No hay una medición disponible para esa hora."}</p>
       <div className="cards">
-        {[...leads].reverse().map(lead => (
-          <button key={lead} onClick={() => compare(lead)}>
-            <span>{lead} horas antes <ArrowRight size={20}/></span>
-            <strong>{temperature(day[lead][hour])}</strong>
-            Diferencia · {pending ? "Pendiente" : temperature(difference(day[lead][hour], measured))}
-          </button>
-        ))}
+        {[...leads].reverse().map(lead => {
+          const error = signedDifference(day[lead][hour], measured);
+          return (
+            <button key={lead} onClick={() => compare(lead)}>
+              <span>{lead} horas antes <ArrowRight size={20}/></span>
+              <strong>{temperature(day[lead][hour])}</strong>
+              Error · {pending ? "Pendiente" : signedTemperature(error)}
+              <ErrorDirection error={error}/>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -222,6 +304,9 @@ function Method({ archive }) {
       <h3>Diferencia absoluta</h3>
       <p>Si se pronosticaron 29,9 °C y se midieron 30 °C, la diferencia es 0,1 °C.
         El promedio diario considera solo las horas con ambos valores. Dejamos un espacio en la curva cuando falta un registro.</p>
+      <h3>Dirección del error</h3>
+      <p>El error es la temperatura pronosticada menos la medida. Un valor positivo indica un pronóstico por encima de la medición, uno negativo indica que quedó por debajo y cero indica coincidencia. El comportamiento diario cuenta las horas de cada tipo para la anticipación seleccionada, excluyendo las horas sin datos comparables.</p>
+      <p>El error medio con signo (sesgo) promedia esos errores. Los positivos y negativos pueden compensarse, por lo que un sesgo cercano a cero no implica necesariamente una alta precisión. La diferencia media absoluta sigue midiendo cuánto se aleja el pronóstico sin que unos errores cancelen a otros.</p>
       <h3>Precisión por anticipación</h3>
       <p>Para comparar los tres plazos, usamos únicamente horas con una medición y los tres pronósticos. Calculamos la diferencia media absoluta de cada plazo sobre esas mismas horas. El periodo de 7 días incluye el día elegido y los seis anteriores. Las diferencias se muestran con dos decimales y, si los resultados mínimos coinciden a esa precisión, se indica un empate.</p>
     </article>
@@ -333,6 +418,7 @@ export default function Atlas({ archive: initialArchive }) {
                     <div>Diferencia media absoluta<strong>{temperature(stats.mean)}</strong></div>
                     <div>Mayor diferencia<strong>{temperature(stats.largest)}{stats.count > 0 && " · " + clock(stats.peakHour)}</strong></div>
                   </div>
+                  <DailyBehavior stats={stats} lead={lead} date={date}/>
                   <AccuracySummary days={archive.days} date={date}/>
                 </>
               )}

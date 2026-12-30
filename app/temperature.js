@@ -4,26 +4,52 @@ export const temperature = value => Number.isFinite(value)
   ? Number(value.toFixed(1)).toLocaleString("es-PE").replace(".", ",") + " °C"
   : "Sin dato";
 
+export function signedDifference(predicted, observed) {
+  return Number.isFinite(predicted) && Number.isFinite(observed) ? predicted - observed : null;
+}
+
 export function difference(a, b) {
-  return Number.isFinite(a) && Number.isFinite(b) ? Math.abs(a - b) : null;
+  const error = signedDifference(a, b);
+  return error === null ? null : Math.abs(error);
+}
+
+export function signedTemperature(error, digits = 1) {
+  if (!Number.isFinite(error)) return "Sin dato";
+  const magnitude = Number(Math.abs(error).toFixed(digits));
+  const label = magnitude.toLocaleString("es-PE", {
+    minimumFractionDigits: digits === 2 ? 2 : 0,
+    maximumFractionDigits: digits,
+  }).replace(".", ",") + " °C";
+  if (magnitude === 0) return error === 0 ? label : "≈ " + label;
+  return (error > 0 ? "+" : "−") + label;
 }
 
 export function statistics(day, lead) {
   let count = 0;
   let total = 0;
   let largest = -1;
+  let signedTotal = 0;
+  let above = 0;
+  let below = 0;
+  let equal = 0;
   let peakHour;
   day[lead].forEach((value, hour) => {
-    const delta = difference(value, day.observed[hour]);
-    if (delta === null) return;
+    const error = signedDifference(value, day.observed[hour]);
+    if (error === null) return;
+    const delta = Math.abs(error);
     count++;
     total += delta;
+    signedTotal += error;
+    if (error > 0) above++;
+    else if (error < 0) below++;
+    else equal++;
     if (delta > largest) {
       largest = delta;
       peakHour = hour;
     }
   });
-  return { count, mean: count ? total / count : null, peakHour, largest: count ? largest : null };
+  return { count, mean: count ? total / count : null, peakHour, largest: count ? largest : null,
+    above, below, equal, bias: count ? signedTotal / count : null };
 }
 
 export const forecastLeads = ["24", "48", "72"];
