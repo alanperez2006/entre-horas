@@ -1,4 +1,5 @@
 """Prueba de 2026 en el corte original. No ajusta modelos ni lee el diario incremental."""
+import argparse
 from contextlib import closing
 import hashlib
 import io
@@ -10,23 +11,22 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 
 from etl.almacen import CUT, schema, seed
-from modelos.entrenar import (CANDIDATES, DELAYS, KINDS, design, forecast_year,
+from modelos.entrenar import (candidates, DELAYS, KINDS, design, forecast_year,
                               matched, paired_intervals, summarize)
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "prueba_2026"
 ART = HERE / "artefactos"
 
 
-def frozen_models(folder=ART):
-    manifest = (HERE / "resultados/modelos.sha256").read_text().splitlines()
+def frozen_models(folder=ART, manifest_root=HERE):
+    manifest = (manifest_root / "resultados/modelos.sha256").read_text().splitlines()
     expected = {name: digest for digest, name in map(str.split, manifest)}
     models = {}
     for kind in KINDS:
         name = kind + ".joblib"
         raw = (folder / name).read_bytes()
         if hashlib.sha256(raw).hexdigest() != expected[name]:
-            raise ValueError(f"El fichero {name} difiere del modelo fijado en la fase 4")
+            raise ValueError(f"El fichero {name} difiere del modelo fijado para este horizonte")
         models[kind] = joblib.load(io.BytesIO(raw))
     return models
 
@@ -43,26 +43,32 @@ def original_cut():
     return data
 
 
-def run():
-    models = frozen_models()
+def run(horizon=24):
+    subdir = "h48" if horizon == 48 else ""
+    output = HERE / subdir / "prueba_2026"
+    artifacts = ART / subdir
+    models = frozen_models(artifacts, HERE / subdir)
     data = original_cut()
-    designs = {k: design(data, k) for k in DELAYS}
-    predictions = pd.concat(forecast_year(data, designs, models, 2026)).sort_index(kind="stable")
-    scores = summarize(predictions)
-    intervals = paired_intervals(predictions)
+    designs = {k: design(data, k, horizon) for k in DELAYS}
+    predictions = pd.concat(forecast_year(data, designs, models, 2026, horizon)).sort_index(kind="stable")
+    scores = summarize(predictions, horizon)
+    intervals = paired_intervals(predictions, horizon=horizon)
     coverage = []
     for delay, part in predictions.groupby("demora"):
-        coverage.append(dict(demora_h=delay, calendario=len(part), comparables=len(matched(part)),
-                             **part[["observado", *CANDIDATES]].count().to_dict()))
-    OUT.mkdir(exist_ok=True)
-    predictions.to_csv(ART/"prueba_2026.csv.gz", float_format="%.10f")
+        coverage.append(dict(demora_h=delay, calendario=len(part), comparables=len(matched(part, horizon)),
+                             **part[["observado", *candidates(horizon)]].count().to_dict()))
+    output.mkdir(exist_ok=True)
+    predictions.to_csv(artifacts/"prueba_2026.csv.gz", float_format="%.10f")
     for name, table in (("metricas", scores), ("intervalos", intervals),
                         ("cobertura", pd.DataFrame(coverage))):
-        table.to_csv(OUT/(name+".csv"), index=False, float_format="%.6f", lineterminator="\n")
+        table.to_csv(output/(name+".csv"), index=False, float_format="%.6f", lineterminator="\n")
     print(scores.loc[scores.grupo == "total"].to_string(index=False))
     print(intervals.to_string(index=False))
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--horizonte", type=int, choices=(24, 48), default=24)
+    args = parser.parse_args()
     with threadpool_limits(limits=1):
-        run()
+        run(args.horizonte)

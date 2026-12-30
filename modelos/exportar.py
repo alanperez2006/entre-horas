@@ -1,4 +1,5 @@
 """Exportar el candidato local congelado para inferencia con Python estándar."""
+import argparse
 from hashlib import sha256
 import io
 import json
@@ -9,10 +10,12 @@ import joblib
 HERE = Path(__file__).resolve().parent
 
 
-def export():
-    raw = (HERE / "artefactos/local.joblib").read_bytes()
+def export(horizon=24):
+    subdir = "h48" if horizon == 48 else ""
+    destination = HERE / subdir if horizon == 48 else HERE.parent / "sombra"
+    raw = (HERE / "artefactos" / subdir / "local.joblib").read_bytes()
     digest = sha256(raw).hexdigest()
-    if f"{digest}  local.joblib" not in (HERE / "resultados/modelos.sha256").read_text().splitlines():
+    if f"{digest}  local.joblib" not in (HERE / subdir / "resultados/modelos.sha256").read_text().splitlines():
         raise ValueError("El modelo difiere del candidato local validado")
     model = joblib.load(io.BytesIO(raw))
     trees = []
@@ -29,9 +32,13 @@ def export():
         trees.append(tree)
     payload = dict(sha256=digest, variables=list(model.feature_names_in_),
                    base=float(model._baseline_prediction.item()), arboles=trees)
-    (HERE.parent / "sombra/local.json").write_text(
+    if horizon == 48:
+        payload["horizonte_h"] = horizon
+    (destination / "local.json").write_text(
         json.dumps(payload, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    export()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--horizonte", type=int, choices=(24, 48), default=24)
+    export(parser.parse_args().horizonte)

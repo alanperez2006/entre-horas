@@ -19,11 +19,12 @@ def average(values):
     return sum(valid)/len(valid) if valid else None
 
 
-def vector(history, target, delay):
+def vector(history, target, delay, model=MODEL):
     """history usa horas locales conscientes de zona y conserva huecos de calendario."""
     if delay not in (1, 2, 3):
         raise ValueError("Demora fuera del entrenamiento")
-    stamp = target - (24 + delay)*HOUR
+    horizon = model.get("horizonte_h", 24)
+    stamp = target - (horizon + delay)*HOUR
     row = history[stamp]
     t = row[TEMP]
     x = {key: row[key] for key in FIELDS}
@@ -54,17 +55,18 @@ def vector(history, target, delay):
         ok = len(valid) >= h//2
         x[f"media_{h}"] = average(valid)-t if ok else None
         x[f"rango_{h}"] = max(valid)-min(valid) if ok else None
-    past = [target - 24*k*HOUR for k in range(2, 9)]
+    first = horizon//24 + 1
+    past = [target - 24*k*HOUR for k in range(first, first+7)]
     same = average(get(time) for time in past)
-    x["misma_hora_48"] = difference(get(past[0]), t)
+    x[f"misma_hora_{horizon+24}"] = difference(get(past[0]), t)
     x["misma_hora_semana"] = difference(same, t)
     x["paso_horario"] = difference(same, average(get(time-delay*HOUR) for time in past))
-    return [x[key] for key in MODEL["variables"]]
+    return [x[key] for key in model["variables"]]
 
 
-def predict(values):
-    residual = MODEL["base"]
-    for tree in MODEL["arboles"]:
+def predict(values, model=MODEL):
+    residual = model["base"]
+    for tree in model["arboles"]:
         node = tree[0]
         while isinstance(node, list):
             k, threshold, missing_left, left, right = node
