@@ -1,17 +1,50 @@
-# Entre Horas · Seguimiento de SPJC
+# Entre Horas · Prueba en vivo en el Callao
 
-Última hora revisada: 30/12/2026 12:00 (Lima).
+Última hora revisada: 30/12/2026 13:00 (Lima).
 
-Solo se puntúan horas con ambos pronósticos previos y una medición válida. Las correcciones del aeropuerto actualizan las métricas sin modificar los pronósticos.
+## Última ronda de pronósticos
 
-## Objetivo del 31/12/2026 a las 13:00
+| Plazo | Hora objetivo | Entre Horas | Open-Meteo | Lectura usada |
+|---|---|---:|---:|---|
+| 24 h | 31/12/2026 14:00 | 29.88 °C | 30.20 °C | 30/12 13:00 |
+| 48 h | 01/01/2027 14:00 | 30.34 °C | 30.60 °C | 30/12 13:00 |
+| 72 h | 02/01/2027 14:00 | 30.49 °C | 30.70 °C | 30/12 13:00 |
 
-- Entre Horas: 30.24 °C, guardado el 30/12 a las 12:39:06.
-- Open-Meteo: 30.30 °C, guardado el 30/12 a las 12:39:09.
+Cada fila apunta a una fecha distinta. Los resultados se evalúan al llegar la medición del aeropuerto. Las revisiones actualizan los errores y conservan los pronósticos.
 
-## Primeras 336 horas objetivo
+## Comparación conjunta · primeros 14 días
+
+Del 02/01/2027 14:00 al 16/01/2027 13:00.
+
+**0 de 336 horas comparables** · 0 transcurridas.
+
+Cada hora requiere una medición de SPJC y los pronósticos de Entre Horas y Open-Meteo a 24, 48 y 72 horas.
+
+## 24 h · Primeras 336 horas objetivo
 
 Del 31/12/2026 13:00 al 14/01/2027 12:00.
+
+- Pronósticos guardados de Entre Horas y Open-Meteo: 2 y 2.
+- Horas sin emisión al vencer el plazo, respectivamente: 0 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 2, 0 y 0.
+- Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
+
+Aún no hay horas con ambas predicciones y medición.
+
+## 48 h · Primeras 336 horas objetivo
+
+Del 01/01/2027 14:00 al 15/01/2027 13:00.
+
+- Pronósticos guardados de Entre Horas y Open-Meteo: 1 y 1.
+- Horas sin emisión al vencer el plazo, respectivamente: 0 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 1, 0 y 0.
+- Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
+
+Aún no hay horas con ambas predicciones y medición.
+
+## 72 h · Primeras 336 horas objetivo
+
+Del 02/01/2027 14:00 al 16/01/2027 13:00.
 
 - Pronósticos guardados de Entre Horas y Open-Meteo: 1 y 1.
 - Horas sin emisión al vencer el plazo, respectivamente: 0 y 0.
