@@ -10,6 +10,7 @@ import joblib
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
+from modelos.plazos import HORIZONS, subfolder
 from etl.almacen import CUT, schema, seed
 from modelos.entrenar import (candidates, DELAYS, KINDS, design, forecast_year,
                               matched, paired_intervals, summarize)
@@ -44,7 +45,7 @@ def original_cut():
 
 
 def run(horizon=24):
-    subdir = "h48" if horizon == 48 else ""
+    subdir = subfolder(horizon)
     output = HERE / subdir / "prueba_2026"
     artifacts = ART / subdir
     models = frozen_models(artifacts, HERE / subdir)
@@ -68,7 +69,7 @@ def run(horizon=24):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--horizonte", type=int, choices=(24, 48), default=24)
+    parser.add_argument("--horizonte", type=int, choices=HORIZONS, default=24)
     args = parser.parse_args()
     with threadpool_limits(limits=1):
         run(args.horizonte)

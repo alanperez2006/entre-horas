@@ -1,4 +1,4 @@
-"""Experimentos a 24 y 48 h en SPJC. Los índices siempre representan la hora objetivo."""
+"""Experimentos a 24, 48 y 72 h en SPJC. Los índices siempre representan la hora objetivo."""
 import argparse
 from hashlib import sha256
 import json
@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from threadpoolctl import threadpool_limits
 
+from modelos.plazos import HORIZONS, subfolder
 from analisis.explorar import ROOT, TARGET, metrics, read, variables
 
 HORIZON = 24
@@ -29,7 +30,7 @@ def features(data, delay, horizon=HORIZON):
     """Separar el tiempo observado del objetivo antes de calcular cualquier ventana."""
     if delay not in DELAYS:
         raise ValueError("La demora debe ser 1, 2 o 3 horas")
-    if horizon not in (24, 48):
+    if horizon not in HORIZONS:
         raise ValueError("Horizonte no validado")
     lag = horizon + delay
     prior = variables(data).shift(lag)
@@ -182,8 +183,8 @@ def paired_intervals(rows, repeats=2000, horizon=HORIZON):
     ids = (starts[:, :, None] + np.arange(7)).reshape(repeats, -1)[:, :len(dates)] % len(dates)
     records = []
     comparisons = [("local", "ultima"), ("hibrido", "ultima"), ("hibrido", "local")]
-    if horizon == 48:
-        comparisons.extend([("local", "open_meteo"), ("local", "gfs"), ("local", "hace_72h")])
+    if horizon != 24:
+        comparisons.extend([("local", "open_meteo"), ("local", "gfs"), ("local", f"hace_{horizon+24}h")])
     for left, right in comparisons:
         diff = errors[left] - errors[right]
         daily = diff.groupby(diff.index.normalize()).agg(["sum", "count"]).reindex(dates, fill_value=0)
@@ -214,7 +215,7 @@ def run(db, output, artifacts, horizon=HORIZON):
     predictions.to_csv(artifacts / "validacion.csv.gz", float_format="%.10f")
     config = dict(horizonte_h=horizon, demoras_h=DELAYS, validaciones=YEARS, parametros=PARAMS)
     output.mkdir(parents=True, exist_ok=True)
-    if horizon == 48:
+    if horizon != 24:
         files = sorted(artifacts / (k+".joblib") for k in KINDS)
         (output / "modelos.sha256").write_text("".join(
             f"{sha256(file.read_bytes()).hexdigest()}  {file.name}\n" for file in files))
@@ -229,12 +230,12 @@ def run(db, output, artifacts, horizon=HORIZON):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path, default=ROOT/"datos/spjc.sqlite3")
-    parser.add_argument("--horizonte", type=int, choices=(24, 48), default=HORIZON)
+    parser.add_argument("--horizonte", type=int, choices=HORIZONS, default=HORIZON)
     parser.add_argument("--salida", type=Path)
     parser.add_argument("--artefactos", type=Path)
     args = parser.parse_args()
     folder = ROOT/"modelos"
-    subdir = "h48" if args.horizonte == 48 else ""
+    subdir = subfolder(args.horizonte)
     with threadpool_limits(limits=1):
         run(args.base, args.salida or folder/subdir/"resultados",
             args.artefactos or folder/"artefactos"/subdir, args.horizonte)

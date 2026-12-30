@@ -1,0 +1,7 @@
+modelo,referencia,n,diferencia_mae,inferior_95,superior_95
+local,ultima,17029,-0.090666,-0.124105,-0.054405
+hibrido,ultima,17029,-0.101153,-0.140645,-0.061316
+hibrido,local,17029,-0.010487,-0.042555,0.021237
+local,open_meteo,17029,-0.315436,-0.378688,-0.253041
+local,gfs,17029,-0.160706,-0.219411,-0.101975
+local,hace_96h,17029,-0.083032,-0.118044,-0.047380

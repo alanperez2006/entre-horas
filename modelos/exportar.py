@@ -7,12 +7,14 @@ from pathlib import Path
 
 import joblib
 
+from modelos.plazos import HORIZONS, subfolder
+
 HERE = Path(__file__).resolve().parent
 
 
 def export(horizon=24):
-    subdir = "h48" if horizon == 48 else ""
-    destination = HERE / subdir if horizon == 48 else HERE.parent / "sombra"
+    subdir = subfolder(horizon)
+    destination = HERE / subdir if horizon != 24 else HERE.parent / "sombra"
     raw = (HERE / "artefactos" / subdir / "local.joblib").read_bytes()
     digest = sha256(raw).hexdigest()
     if f"{digest}  local.joblib" not in (HERE / subdir / "resultados/modelos.sha256").read_text().splitlines():
@@ -32,7 +34,7 @@ def export(horizon=24):
         trees.append(tree)
     payload = dict(sha256=digest, variables=list(model.feature_names_in_),
                    base=float(model._baseline_prediction.item()), arboles=trees)
-    if horizon == 48:
+    if horizon != 24:
         payload["horizonte_h"] = horizon
     (destination / "local.json").write_text(
         json.dumps(payload, separators=(",", ":"), allow_nan=False)+"\n", encoding="utf-8")
@@ -40,5 +42,5 @@ def export(horizon=24):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--horizonte", type=int, choices=(24, 48), default=24)
+    parser.add_argument("--horizonte", type=int, choices=HORIZONS, default=24)
     export(parser.parse_args().horizonte)

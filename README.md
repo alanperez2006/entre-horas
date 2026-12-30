@@ -28,6 +28,8 @@ La [fase 6](sombra/README.md) guarda predicciones en paralelo sin modificar la w
 
 La [fase 6.1](modelos/h48/README.md) entrena y evalúa el pronóstico local a 48 horas. El modelo de 48 horas permanece separado del seguimiento en vivo a 24 horas.
 
+La [fase 6.2](modelos/h72/README.md) evalúa el pronóstico propio a 72 horas con los datos del Jorge Chávez.
+
 ## Desarrollo
 
 Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.
