@@ -34,8 +34,8 @@ jobs:
           if git diff --quiet -- data/spjc.json; then
             exit 0
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name '${{ github.repository_owner }}'
+          git config user.email '${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com'
           git add data/spjc.json
-          git commit -m "Actualizar el historial de temperaturas de SPJC"
+          git commit -m "Actualizar automáticamente el historial de temperaturas de SPJC"
           git push origin HEAD:main
