@@ -14,6 +14,10 @@ Los registros se cruzan en hora local de Lima (UTC−5), en °C. Se excluyen del
 
 La primera actualización carga los últimos 30 días completos y el día en curso. Las siguientes conservan el historial, recuperan días omitidos y revisan la última semana. Hoy se muestran los pronósticos disponibles para las 24 horas y las mediciones publicadas hasta el momento. Las horas futuras quedan pendientes. El archivo `data/spjc.json` contiene una serie por plazo y otra de observaciones por fecha, con posiciones de 0 a 23. Cada actualización se escribe de forma atómica. Si un dato desaparece temporalmente, se conserva su último valor disponible. Las mediciones se publican según su disponibilidad en IEM y pueden llegar después de la hora programada.
 
+## Histórico para el modelo predictivo
+
+La [fase 1](historico/README.md) reúne los datos horarios de SPJC y los pronósticos de Open-Meteo de 2022 al 29 de diciembre de 2026. Incluye el corte por año, la cobertura mensual, el registro de incidencias y los comandos para reproducir la descarga. Este histórico es independiente de la actualización de la web.
+
 ## Desarrollo
 
 Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.

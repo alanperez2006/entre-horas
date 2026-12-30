@@ -1,0 +1,166 @@
+{
+  "total": {
+    "horas": 43776,
+    "temperatura_c": 43723,
+    "rocio_c": 43723,
+    "humedad_pct": 43723,
+    "viento_kt": 43722,
+    "direccion_deg": 42976,
+    "qnh_hpa": 43726,
+    "visibilidad_mi": 43721,
+    "capa1": 32940,
+    "base1_ft": 32357,
+    "cavok": 43727,
+    "viento_variable": 43727,
+    "meteo_24h_c": 43284,
+    "meteo_48h_c": 43260,
+    "meteo_72h_c": 43236,
+    "gfs_24h_c": 43284,
+    "gfs_48h_c": 43260,
+    "gfs_72h_c": 43236,
+    "comunes_meteo": 43183
+  },
+  "anual": {
+    "2022": {
+      "horas": 8760,
+      "temperatura_c": 8728,
+      "rocio_c": 8728,
+      "humedad_pct": 8728,
+      "viento_kt": 8728,
+      "direccion_deg": 8533,
+      "qnh_hpa": 8729,
+      "visibilidad_mi": 8727,
+      "capa1": 6287,
+      "base1_ft": 6157,
+      "cavok": 8729,
+      "viento_variable": 8729,
+      "meteo_24h_c": 8760,
+      "meteo_48h_c": 8760,
+      "meteo_72h_c": 8760,
+      "gfs_24h_c": 8760,
+      "gfs_48h_c": 8760,
+      "gfs_72h_c": 8760,
+      "comunes_meteo": 8728
+    },
+    "2023": {
+      "horas": 8760,
+      "temperatura_c": 8756,
+      "rocio_c": 8756,
+      "humedad_pct": 8756,
+      "viento_kt": 8756,
+      "direccion_deg": 8657,
+      "qnh_hpa": 8757,
+      "visibilidad_mi": 8755,
+      "capa1": 6694,
+      "base1_ft": 6622,
+      "cavok": 8758,
+      "viento_variable": 8758,
+      "meteo_24h_c": 8707,
+      "meteo_48h_c": 8707,
+      "meteo_72h_c": 8707,
+      "gfs_24h_c": 8707,
+      "gfs_48h_c": 8707,
+      "gfs_72h_c": 8707,
+      "comunes_meteo": 8703
+    },
+    "2024": {
+      "horas": 8784,
+      "temperatura_c": 8780,
+      "rocio_c": 8780,
+      "humedad_pct": 8780,
+      "viento_kt": 8779,
+      "direccion_deg": 8636,
+      "qnh_hpa": 8781,
+      "visibilidad_mi": 8780,
+      "capa1": 6435,
+      "base1_ft": 6359,
+      "cavok": 8781,
+      "viento_variable": 8781,
+      "meteo_24h_c": 8345,
+      "meteo_48h_c": 8321,
+      "meteo_72h_c": 8297,
+      "gfs_24h_c": 8345,
+      "gfs_48h_c": 8321,
+      "gfs_72h_c": 8297,
+      "comunes_meteo": 8293
+    },
+    "2025": {
+      "horas": 8760,
+      "temperatura_c": 8754,
+      "rocio_c": 8754,
+      "humedad_pct": 8754,
+      "viento_kt": 8754,
+      "direccion_deg": 8602,
+      "qnh_hpa": 8754,
+      "visibilidad_mi": 8754,
+      "capa1": 6565,
+      "base1_ft": 6482,
+      "cavok": 8754,
+      "viento_variable": 8754,
+      "meteo_24h_c": 8760,
+      "meteo_48h_c": 8760,
+      "meteo_72h_c": 8760,
+      "gfs_24h_c": 8760,
+      "gfs_48h_c": 8760,
+      "gfs_72h_c": 8760,
+      "comunes_meteo": 8754
+    },
+    "2026": {
+      "horas": 8712,
+      "temperatura_c": 8705,
+      "rocio_c": 8705,
+      "humedad_pct": 8705,
+      "viento_kt": 8705,
+      "direccion_deg": 8548,
+      "qnh_hpa": 8705,
+      "visibilidad_mi": 8705,
+      "capa1": 6959,
+      "base1_ft": 6737,
+      "cavok": 8705,
+      "viento_variable": 8705,
+      "meteo_24h_c": 8712,
+      "meteo_48h_c": 8712,
+      "meteo_72h_c": 8712,
+      "gfs_24h_c": 8712,
+      "gfs_48h_c": 8712,
+      "gfs_72h_c": 8712,
+      "comunes_meteo": 8705
+    }
+  },
+  "estados": {
+    "con_temperatura": 43723,
+    "sin_informe": 44,
+    "sin_temperatura": 4,
+    "informe_multiple": 5
+  },
+  "incidencias": {
+    "alti_atipico": 4,
+    "sin_temperatura": 4,
+    "informe_multiple": 5,
+    "revisar_viento": 1,
+    "sin_qnh_valido": 1,
+    "fuera_de_hora": 5
+  },
+  "archivos": {
+    "SPJC-2022.csv.gz": {
+      "sha256_csv": "ddfd77a9085b0b8a1d2e96d93370413bad5dd5f484f51db983356a3e44b3a714",
+      "filas": 8760
+    },
+    "SPJC-2023.csv.gz": {
+      "sha256_csv": "bc17c58f17a27ccf2fdb7d263f2a884ffac2781888a2bf61887f8140dfc169be",
+      "filas": 8760
+    },
+    "SPJC-2024.csv.gz": {
+      "sha256_csv": "be8b136b6d4c6fa4410a76516d16f796bfcf4b09d965b6e5cee56707969de5d5",
+      "filas": 8784
+    },
+    "SPJC-2025.csv.gz": {
+      "sha256_csv": "d571deeb4365b5b88c7df3c2deaaaa4964e3bb28eda04d05a13049bab048528d",
+      "filas": 8760
+    },
+    "SPJC-2026.csv.gz": {
+      "sha256_csv": "6acc18c4ca595fbdca4e659ec8bd1f4b5f738e40eea61c353f79d6f1e3cba0d4",
+      "filas": 8712
+    }
+  }
+}

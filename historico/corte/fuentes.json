@@ -1,0 +1,172 @@
+{
+  "iem-2022.csv": {
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SPJC&data=tmpc&data=dwpc&data=relh&data=drct&data=sknt&data=alti&data=mslp&data=vsby&data=skyc1&data=skyl1&data=p01i&data=metar&year1=2022&month1=1&day1=1&year2=2023&month2=1&day2=1&tz=America%2FLima&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3",
+    "retrieved_utc": "2026-12-30T16:53:18.653629+00:00",
+    "sha256": "6ce3a47b585901b4d460d04bb26a12ce0a78aa1be6a5298a04ee45d46675cc96",
+    "count": 8730
+  },
+  "meteo-2022.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2022-01-01&end_date=2022-12-31",
+    "retrieved_utc": "2026-12-30T16:53:29.051711+00:00",
+    "sha256": "f6156e2369b3eb22fce5b31eb45a1a31c3e5d5098b7ac808ce155c1d1f714ce5",
+    "count": [
+      8760,
+      8760,
+      8760
+    ],
+    "grid": [
+      -11.98594,
+      -77.07361
+    ]
+  },
+  "gfs-2022.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2022-01-01&end_date=2022-12-31&models=gfs_global",
+    "retrieved_utc": "2026-12-30T16:53:34.951263+00:00",
+    "sha256": "0c930acf41ac6658554faca64fe23c34ff5e11ae5d588b5408b036052237dd54",
+    "count": [
+      8760,
+      8760,
+      8760
+    ],
+    "grid": [
+      -12.124954,
+      -76.99219
+    ]
+  },
+  "iem-2023.csv": {
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SPJC&data=tmpc&data=dwpc&data=relh&data=drct&data=sknt&data=alti&data=mslp&data=vsby&data=skyc1&data=skyl1&data=p01i&data=metar&year1=2023&month1=1&day1=1&year2=2024&month2=1&day2=1&tz=America%2FLima&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3",
+    "retrieved_utc": "2026-12-30T16:53:21.456634+00:00",
+    "sha256": "9e57b6e827b1aa9d930531b070d4c8a485fe706164340a7e596ca79b0dfe5980",
+    "count": 8758
+  },
+  "meteo-2023.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2023-01-01&end_date=2023-12-31",
+    "retrieved_utc": "2026-12-30T16:53:35.320794+00:00",
+    "sha256": "078448009e162c39152733a6e26524f7953974e7c8a56aa3604ec00b19f23459",
+    "count": [
+      8707,
+      8707,
+      8707
+    ],
+    "grid": [
+      -11.98594,
+      -77.07361
+    ]
+  },
+  "gfs-2023.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2023-01-01&end_date=2023-12-31&models=gfs_global",
+    "retrieved_utc": "2026-12-30T16:53:39.996397+00:00",
+    "sha256": "24fbec475171afda0f5902be5c191813f3f9041de581f86bdfc052af2f257065",
+    "count": [
+      8707,
+      8707,
+      8707
+    ],
+    "grid": [
+      -12.124954,
+      -76.99219
+    ]
+  },
+  "iem-2024.csv": {
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SPJC&data=tmpc&data=dwpc&data=relh&data=drct&data=sknt&data=alti&data=mslp&data=vsby&data=skyc1&data=skyl1&data=p01i&data=metar&year1=2024&month1=1&day1=1&year2=2025&month2=1&day2=1&tz=America%2FLima&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3",
+    "retrieved_utc": "2026-12-30T16:53:25.800627+00:00",
+    "sha256": "b664dbc23e95995ac829d45b681e1f2b494102cc738d9803c520aba4598f7537",
+    "count": 8782
+  },
+  "meteo-2024.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2024-01-01&end_date=2024-12-31",
+    "retrieved_utc": "2026-12-30T16:53:45.092060+00:00",
+    "sha256": "d2ea8b10c359787d99a6009bf7b02dae895b545e1ac97f59680e1b5747488a5a",
+    "count": [
+      8345,
+      8321,
+      8297
+    ],
+    "grid": [
+      -11.98594,
+      -77.07361
+    ]
+  },
+  "gfs-2024.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2024-01-01&end_date=2024-12-31&models=gfs_global",
+    "retrieved_utc": "2026-12-30T16:53:43.786098+00:00",
+    "sha256": "75a4daec31d1c6caad444e33481ee4ab6fbb4678fb33ea85fbdc3451418253d3",
+    "count": [
+      8345,
+      8321,
+      8297
+    ],
+    "grid": [
+      -12.124954,
+      -76.99219
+    ]
+  },
+  "iem-2025.csv": {
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SPJC&data=tmpc&data=dwpc&data=relh&data=drct&data=sknt&data=alti&data=mslp&data=vsby&data=skyc1&data=skyl1&data=p01i&data=metar&year1=2025&month1=1&day1=1&year2=2026&month2=1&day2=1&tz=America%2FLima&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3",
+    "retrieved_utc": "2026-12-30T16:53:28.391562+00:00",
+    "sha256": "6695add02e6276a099f3e50d235d6ce928a3aa231a21060090b862628adf6fbd",
+    "count": 8759
+  },
+  "meteo-2025.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2025-01-01&end_date=2025-12-31",
+    "retrieved_utc": "2026-12-30T16:53:48.662445+00:00",
+    "sha256": "1e57b61872d1a15de4e9badf7d98547e9a67df2338689714847292c7c48dc2e2",
+    "count": [
+      8760,
+      8760,
+      8760
+    ],
+    "grid": [
+      -11.98594,
+      -77.07361
+    ]
+  },
+  "gfs-2025.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2025-01-01&end_date=2025-12-31&models=gfs_global",
+    "retrieved_utc": "2026-12-30T16:53:46.720078+00:00",
+    "sha256": "296b0032f2f8325af49398810cb2d9948248b91b6f665fac9af8f58d01a211b5",
+    "count": [
+      8760,
+      8760,
+      8760
+    ],
+    "grid": [
+      -12.124954,
+      -76.99219
+    ]
+  },
+  "iem-2026.csv": {
+    "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=SPJC&data=tmpc&data=dwpc&data=relh&data=drct&data=sknt&data=alti&data=mslp&data=vsby&data=skyc1&data=skyl1&data=p01i&data=metar&year1=2026&month1=1&day1=1&year2=2026&month2=12&day2=30&tz=America%2FLima&format=onlycomma&latlon=no&elev=no&missing=M&trace=T&direct=no&report_type=3",
+    "retrieved_utc": "2026-12-30T16:53:31.005584+00:00",
+    "sha256": "c6e34e61df425200347b2e9d6256ae535a069a74ce0e5d6acec78d0b568ff25c",
+    "count": 8708
+  },
+  "meteo-2026.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2026-01-01&end_date=2026-12-29",
+    "retrieved_utc": "2026-12-30T16:53:52.818971+00:00",
+    "sha256": "312bc0d7fe7de990c6bed1737d346273a808d3a90b364510e79377de3415d090",
+    "count": [
+      8712,
+      8712,
+      8712
+    ],
+    "grid": [
+      -11.98594,
+      -77.07361
+    ]
+  },
+  "gfs-2026.json": {
+    "url": "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=-12.02329&longitude=-77.10802&elevation=13&hourly=temperature_2m_previous_day1%2Ctemperature_2m_previous_day2%2Ctemperature_2m_previous_day3&timezone=America%2FLima&start_date=2026-01-01&end_date=2026-12-29&models=gfs_global",
+    "retrieved_utc": "2026-12-30T16:53:48.979326+00:00",
+    "sha256": "94d3cd6f71acdcbede605c78c466db2fbff111bf5ed42b44e09a8cdc4d5d0856",
+    "count": [
+      8712,
+      8712,
+      8712
+    ],
+    "grid": [
+      -12.124954,
+      -76.99219
+    ]
+  }
+}
