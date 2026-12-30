@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, ChevronDown, Clock3, ChevronLeft, ChevronRight, Layers, MapPin, ThermometerSun, Info, Check, ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import Chart from "./Chart";
 import Filter from "./Filter";
+import Methodology from "./Methodology";
 import { clock, compareAccuracy, forecastLeads, signedDifference, signedTemperature, statistics, temperature } from "./temperature";
 
 const sections = { comparar: "Comparar", historial: "Historial", metodologia: "Metodología" };
@@ -286,33 +287,6 @@ function History({ day, hour, compare, pending }) {
   );
 }
 
-function Method({ archive }) {
-  return (
-    <article>
-      <h2>Cómo hacemos la comparación</h2>
-      <h3>Pronóstico</h3>
-      <p>Consultamos los pronósticos archivados por <a href="https://open-meteo.com/en/docs/previous-runs-api">Open-Meteo</a>
-        {" "}con 24, 48 y 72 horas de anticipación. Por ejemplo, para las 15:00 del martes, puedes ver qué se esperaba el lunes (24 h antes), el domingo (48 h antes) o el sábado (72 h antes) a las 15:00. En los tres casos se compara con la misma medición del martes.</p>
-      <h3>Medición</h3>
-      <p>Usamos los informes horarios del aeropuerto Jorge Chávez (SPJC) publicados por
-        {" "}<a href="https://mesonet.agron.iastate.edu/request/download.phtml?network=PE__ASOS">Iowa Environmental Mesonet</a>.
-        Las temperaturas de la estación se reportan en grados enteros. Todas las horas corresponden a Lima (UTC−5).</p>
-      <p>La estación está en {archive.coordinates.join(", ")} a {archive.elevation} m de altitud.
-        El punto de la cuadrícula del modelo está en {archive.grid.join(", ")}.
-        Esta distancia también puede influir en la diferencia. La comparación representa el entorno del aeropuerto.</p>
-      <p>El día actual se actualiza cada hora conforme se publican las mediciones. Los pronósticos cubren las 24 horas cuando están disponibles. Las horas futuras y las mediciones pendientes permanecen sin valor hasta que la estación publique el informe correspondiente.</p>
-      <h3>Diferencia absoluta</h3>
-      <p>Si se pronosticaron 29,9 °C y se midieron 30 °C, la diferencia es 0,1 °C.
-        El promedio diario considera solo las horas con ambos valores. Dejamos un espacio en la curva cuando falta un registro.</p>
-      <h3>Dirección del error</h3>
-      <p>El error es la temperatura pronosticada menos la medida. Un valor positivo indica un pronóstico por encima de la medición, uno negativo indica que quedó por debajo y cero indica coincidencia. El comportamiento diario cuenta las horas de cada tipo para la anticipación seleccionada, excluyendo las horas sin datos comparables.</p>
-      <p>El error medio con signo (sesgo) promedia esos errores. Los positivos y negativos pueden compensarse, por lo que un sesgo cercano a cero no implica necesariamente una alta precisión. La diferencia media absoluta sigue midiendo cuánto se aleja el pronóstico sin que unos errores cancelen a otros.</p>
-      <h3>Precisión por anticipación</h3>
-      <p>Para comparar los tres plazos, usamos únicamente horas con una medición y los tres pronósticos. Calculamos la diferencia media absoluta de cada plazo sobre esas mismas horas. El periodo de 7 días incluye el día elegido y los seis anteriores. Las diferencias se muestran con dos decimales y, si los resultados mínimos coinciden a esa precisión, se indica un empate.</p>
-    </article>
-  );
-}
-
 export default function Atlas({ archive: initialArchive }) {
   const archive = useArchive(initialArchive);
   const [calendar, setCalendar] = useState(null);
@@ -379,7 +353,7 @@ export default function Atlas({ archive: initialArchive }) {
           </div>
         </section>
         <section id="explorar">
-          {section === "metodologia" ? <Method archive={archive}/> : (
+          {section === "metodologia" ? <Methodology archive={archive}/> : (
             <>
               <div className="filters">
                 <h2>{section === "comparar" ? "Explorar y comparar" : "Historial"}</h2>
