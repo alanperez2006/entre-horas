@@ -1,70 +1,145 @@
-import unittest
+import csv
+import io
 import json
-from datetime import date, datetime, timedelta
+import sqlite3
+import unittest
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from actualizar import LIMA, merge_days, observations, update
+from actualizar import sync, update, web_data
+from etl.almacen import apply, calendar, dumps, iso, restore, schema
+from etl.ciclos import parse_cycle, pending
+from etl.fuentes import observed, predicted
+from historico.descargar import FIELDS, VARIABLES
+from historico.preparar import LIMA
+
+DAY = date(2026, 12, 30)
+NOW = datetime(2026, 12, 30, 1, 25, tzinfo=LIMA)
+KEY = iso(NOW.replace(minute=0))
+
+
+def record(hhmm, tmp=25, metar=None):
+    return ["SPJC", f"{DAY} {hhmm}", str(tmp), "20", "74", "160", "7", "29.91", "M",
+            "6", "BKN", "1000", "0", metar or f"SPJC 300600Z 16007KT 9999 BKN010 {tmp}/20 Q1013"]
+
+
+def read(*rows):
+    csv_text = io.StringIO()
+    writer = csv.writer(csv_text)
+    writer.writerow(["station", "valid", *VARIABLES])
+    writer.writerows(rows)
+    return observed(csv_text.getvalue(), DAY, DAY + timedelta(days=1), NOW)
+
+
+def mock_forecast():
+    return dict(latitude=-11.98594, longitude=-77.07361, elevation=13,
+                timezone="America/Lima", utc_offset_seconds=-18000,
+                hourly_units={k: "°C" for k in FIELDS},
+                hourly=dict(time=[f"{DAY}T{h:02d}:00" for h in range(24)],
+                            **{k: [26.5]*24 for k in FIELDS}))
 
 
 class TemperatureTest(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.row_factory = sqlite3.Row
+        schema(self.db)
+        calendar(self.db, DAY, DAY + timedelta(days=1))
+
     def test_local_hour_gaps_and_corrections(self):
-        start = date(2026, 12, 26)
-        stop = date(2026, 12, 27)
-        csv = """station,valid,tmpc
-SPJC,2026-12-26 00:00,27.00
-SPJC,2026-12-26 01:00,M
-SPJC,2026-12-26 01:30,26.00
-SPJC,2026-12-26 02:00,28.00
-"""
-        with patch("actualizar.download", return_value=csv):
-            measured = observations(start, stop)
-        days = {}
-        merge_days(days, start, stop, measured, {"24": {"2026-12-26T02:00": 27.5}})
-        day = days["2026-12-26"]
-        self.assertEqual(day["observed"][:3], [27, None, 28])
-        self.assertEqual(day["24"][:3], [None, None, 27.5])
-        merge_days(days, start, stop, {"2026-12-26T02:00": 29}, {"24": {}})
-        self.assertEqual(day["observed"][:3], [27, None, 29])
-        self.assertEqual(day["24"][2], 27.5)
-        self.assertEqual(len(day["observed"]), 24)
+        a = record("01:00")
+        rows, issues, _ = read(a, a, record("00:30"), record("02:00"))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][0], KEY)
+        self.assertEqual(issues[0][1], "fuera_de_hora")
+        with self.assertRaises(ValueError):
+            read(a, record("01:00", 26))
+        with self.assertRaises(ValueError):
+            read(["SPJJ", *a[1:]])
+        def load(row):
+            key, data, flags = read(row)[0][0]
+            return apply(self.db, dict(hora_lima=key, fuente="iem", datos=data,
+                                       recibido_utc=NOW.astimezone(timezone.utc).isoformat(), incidencias=flags))
+        self.assertTrue(load(a))
+        self.assertFalse(load(a))
+        self.assertTrue(load(record("01:00", 26)))
+        self.assertEqual(self.db.execute("SELECT max(temperatura_c) FROM horas").fetchone()[0], 26)
+        self.assertTrue(load(record("01:00", 12, "SPJC 300600ZMETAR SPJJ 300600Z 12/10 Q1031")))
+        self.assertEqual(self.db.execute("SELECT count(temperatura_c) FROM horas").fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM revisiones").fetchone()[0], 3)
 
     def test_today_is_available_before_the_first_measurement_and_then_fills_in(self):
-        today = date(2026, 12, 29)
-        previous = today - timedelta(days=1)
-        start = today - timedelta(days=7)
-        stop = today + timedelta(days=1)
-        previous_day = {key: [26] * 24 for key in ("24", "48", "72", "observed")}
-        forecasts = {str(lead): {f"{today}T{hour:02d}:00": 25 + hour / 10 for hour in range(24)}
-                     for lead in (24, 48, 72)}
-        readings = {f"{previous}T23:00": 26}
-        with TemporaryDirectory() as directory:
-            archive = Path(directory) / "spjc.json"
-            archive.write_text(json.dumps({"days": {str(previous): previous_day}}), encoding="utf-8")
-            with patch("actualizar.ARCHIVE", archive), \
-                    patch("actualizar.observations", return_value=readings) as observe, \
-                    patch("actualizar.forecasts", return_value=(forecasts, [-12, -77])) as predict:
-                update(datetime(2026, 12, 29, 0, 35, tzinfo=LIMA))
-                observe.assert_called_once_with(start, stop)
-                predict.assert_called_once_with(start, stop)
-                days = json.loads(archive.read_text(encoding="utf-8"))["days"]
-                self.assertEqual(days[str(previous)], previous_day)
-                self.assertEqual(days[str(today)]["observed"], [None] * 24)
-                self.assertTrue(all(len(days[str(today)][str(lead)]) == 24 for lead in (24, 48, 72)))
-                self.assertEqual(days[str(today)]["24"][23], 27.3)
+        def download(src, a, b, now):
+            if src == "iem":
+                raise TimeoutError("demora")
+            return predicted(json.dumps(mock_forecast()), src, DAY, DAY + timedelta(days=1))
+        def today():
+            return web_data(self.db, {"days": {str(DAY): {}}}, DAY, [-12, -77])["days"][str(DAY)]
+        events, errors, *_ = sync(self.db, NOW.replace(hour=0), download)
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(today()["observed"], [None]*24)
+        self.assertEqual(today()["24"], [26.5]*24)
+        def recover(src, a, b, now):
+            return read(record("01:00")) if src == "iem" else download(src, a, b, now)
+        self.assertEqual(len(sync(self.db, NOW, recover)[0]), 1)
+        self.assertEqual(sync(self.db, NOW, download)[0], [])
+        self.assertEqual(today()["observed"], [None, 25] + [None]*22)
+        reference = self.db.execute("SELECT * FROM pronosticos WHERE hora_lima=? AND plazo_h=24", (KEY,)).fetchone()
+        self.assertEqual(reference["referencia_nominal_utc"], "2026-12-29T06:00+00:00")
+        self.assertIsNone(reference["emision_confirmada_utc"])
 
-                # Incluso si la fuente devuelve un registro posterior al momento de consulta,
-                # se mantienen pendientes las horas que no han transcurrido.
-                observe.return_value = {**readings, f"{today}T00:00": 25.0,
-                                        f"{today}T01:00": 25.5, f"{today}T23:00": 99.0}
-                update(datetime(2026, 12, 29, 1, 35, tzinfo=LIMA))
-                day = json.loads(archive.read_text(encoding="utf-8"))["days"][str(today)]
-                self.assertEqual(day["observed"], [25.0, 25.5] + [None] * 22)
-                self.assertEqual(day["72"][23], 27.3)
+    def test_invalid_forecasts(self):
+        for key in ("time", "units", "timezone", "value"):
+            payload = mock_forecast()
+            if key == "time":
+                payload["hourly"]["time"][1] = payload["hourly"]["time"][0]
+            if key == "units":
+                payload["hourly_units"][FIELDS[0]] = "°F"
+            if key == "timezone":
+                payload["utc_offset_seconds"] = 0
+            if key == "value":
+                payload["hourly"][FIELDS[0]][0] = 120
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                predicted(json.dumps(payload), "meteo", DAY, DAY + timedelta(days=1))
 
-                # Una demora en la fuente no borra las mediciones ya publicadas.
-                observe.return_value = {**readings, f"{today}T02:00": 26.0}
-                update(datetime(2026, 12, 29, 2, 35, tzinfo=LIMA))
-                day = json.loads(archive.read_text(encoding="utf-8"))["days"][str(today)]
-                self.assertEqual(day["observed"], [25.0, 25.5, 26.0] + [None] * 21)
+    def test_replay_and_failures(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            journal = path / "incremental"
+            journal.mkdir()
+            data = read(record("01:00"))[0][0][1]
+            event = dict(hora_lima=KEY, fuente="iem", datos=data, incidencias=[],
+                         recibido_utc="2026-12-30T06:20:00+00:00")
+            file = journal / "2026-12.jsonl"
+            file.write_text(dumps(event)+"\n")
+            db = sqlite3.connect(":memory:")
+            self.addCleanup(db.close)
+            restore(db, journal)
+            self.assertIsNone(db.execute("SELECT temperatura_c FROM horas WHERE hora_lima='2026-12-15T05:00-05:00'").fetchone()[0])
+            self.assertEqual(db.execute("SELECT temperatura_c FROM horas WHERE hora_lima=?", (KEY,)).fetchone()[0], 25)
+            page = path / "web.json"
+            page.write_text('{"days":{}}')
+            with patch("actualizar.sync", return_value=([], [{"error":"timeout"}]*3, [], None)):
+                with self.assertRaises(RuntimeError):
+                    update(page, journal, path / "demo.sqlite3")
+            self.assertEqual(page.read_text(), '{"days":{}}')
+            self.assertEqual(file.read_text(), dumps(event)+"\n")
+
+    def test_gfs_distinguishes_run_and_reception(self):
+        start = list(pending(self.db, NOW))[0]
+        self.assertEqual(iso(start), "2026-12-30T00:00+00:00")
+        payload = dict(utc_offset_seconds=0, longitude=-77.1, latitude=-12.1, elevation=13,
+                       hourly_units={"temperature_2m": "°C"},
+                       hourly={"time":[(start+timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M") for h in range(97)],
+                               "temperature_2m":[24]*97})
+        event = parse_cycle(payload, start, NOW.astimezone(timezone.utc))
+        apply(self.db, event)
+        self.assertEqual(list(pending(self.db, NOW)), [])
+        self.assertEqual(len(list(pending(self.db, NOW+timedelta(hours=13)))), 2)
+        self.assertNotEqual(event["inicio_utc"], event["recibido_utc"])
+        payload["hourly"]["time"].pop()
+        with self.assertRaises(ValueError):
+            parse_cycle(payload, start, NOW)

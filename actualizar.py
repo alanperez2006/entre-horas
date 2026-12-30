@@ -1,131 +1,117 @@
-"""Actualiza el archivo de temperaturas horarias del aeropuerto Jorge Chávez."""
-import csv
-import io
+"""Actualización incremental de Entre Horas. Las correcciones conservan sus versiones."""
+import argparse
 import json
-import math
-import os
-import tempfile
+import sqlite3
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
-from time import sleep
-from urllib.error import URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
-LIMA = timezone(timedelta(hours=-5))
-STATION = "SPJC"
-LATITUDE, LONGITUDE = -12.02329, -77.10802
-HORIZONS = (24, 48, 72)
-ARCHIVE = Path(__file__).parent / "data" / "spjc.json"
-IEM = "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py"
-OPEN_METEO = "https://previous-runs-api.open-meteo.com/v1/forecast"
+from etl.ciclos import pending, fetch_cycle
+from etl.almacen import DB, DELTA, ROOT, SOURCES, apply, calendar, dumps, replace_file, restore, save
+from etl.fuentes import fetch
+from historico.descargar import IEM, METEO, LEADS, START, STOP
+from historico.preparar import LIMA
+
+ARCHIVE = ROOT / "data" / "spjc.json"
 
 
-def download(url, params):
-    request = Request(url + "?" + urlencode(params), headers={
-        "User-Agent": "EntreHoras/1.0 (github.com/alanperez2006/entre-horas)"
-    })
-    for attempt in range(3):
-        try:
-            with urlopen(request, timeout=45) as response:
-                return response.read().decode("utf-8-sig")
-        except (URLError, TimeoutError):
-            if attempt == 2:
-                raise
-            sleep(2 ** attempt)
+def web_data(db, old, today, grid):
+    first = min(old.get("days", {}), default=str(today - timedelta(days=30)))
+    days = {}
+    for r in db.execute("SELECT * FROM horas WHERE hora_lima >= ? AND hora_lima < ? ORDER BY hora_lima",
+                        (first, str(today + timedelta(days=1)))):
+        day = days.setdefault(r["hora_lima"][:10], {k: [] for k in ("24", "48", "72", "observed")})
+        for h in LEADS:
+            day[str(h)].append(r[f"meteo_{h}h_c"])
+        day["observed"].append(r["temperatura_c"])
+    if not days or not grid or any(len(d["observed"]) != 24 for d in days.values()):
+        raise ValueError("Archivo web incompleto")
+    return dict(days=days, station="SPJC", coordinates=[-12.02329, -77.10802],
+                elevation=13, grid=grid, timezone="America/Lima",
+                sources={"forecast": METEO, "observed": IEM})
 
 
-def observations(start, stop):
-    # IEM excluye el límite final. El tipo 3 selecciona los informes de rutina.
-    payload = download(IEM, {
-        "station": STATION, "data": "tmpc",
-        "year1": start.year, "month1": start.month, "day1": start.day,
-        "year2": stop.year, "month2": stop.month, "day2": stop.day,
-        "tz": "America/Lima", "format": "onlycomma", "latlon": "no",
-        "elev": "no", "missing": "M", "trace": "T", "direct": "no",
-        "report_type": 3
-    })
-    readings = {}
-    for row in csv.DictReader(io.StringIO(payload)):
-        when = datetime.fromisoformat(row["valid"])
-        if row["station"] != STATION or not start <= when.date() < stop:
-            raise ValueError("Registro de estación fuera de la consulta")
-        if when.minute or when.second or row["tmpc"] in ("", "M"):
-            continue
-        value = float(row["tmpc"])
-        if math.isfinite(value):
-            readings[when.isoformat(timespec="minutes")] = value
-    if not readings:
-        raise ValueError("IEM no devolvió mediciones horarias")
-    return readings
-
-
-def forecasts(start, stop):
-    fields = [f"temperature_2m_previous_day{lead // 24}" for lead in HORIZONS]
-    response = json.loads(download(OPEN_METEO, {
-        "latitude": LATITUDE, "longitude": LONGITUDE, "elevation": 13, "hourly": ",".join(fields),
-        "timezone": "America/Lima", "start_date": start, "end_date": stop - timedelta(days=1)
-    }))
-    if response["utc_offset_seconds"] != -18000:
-        raise ValueError("Zona horaria incompatible")
-    hours = response["hourly"]
-    series = {}
-    for lead, field in zip(HORIZONS, fields):
-        if response["hourly_units"][field] != "°C":
-            raise ValueError("Unidad de temperatura incompatible")
-        series[str(lead)] = {
-            key: value for key, value in zip(hours["time"], hours[field], strict=True)
-            if value is not None and math.isfinite(value)
-        }
-        if not series[str(lead)]:
-            raise ValueError(f"Faltan los pronósticos de {lead} horas")
-    return series, [response["latitude"], response["longitude"]]
-
-
-def merge_days(days, start, stop, readings, series):
-    for offset in range((stop - start).days):
-        day = (start + timedelta(days=offset)).isoformat()
-        values = days.setdefault(day, {})
-        for label, records in {"observed": readings, **series}.items():
-            previous = values.setdefault(label, [None] * 24)
-            for hour in range(24):
-                key = f"{day}T{hour:02d}:00"
-                # Un corte temporal del proveedor nunca borra valores ya comprobados.
-                if key in records:
-                    previous[hour] = records[key]
-
-
-def update(now=None):
-    now = (now or datetime.now(LIMA)).astimezone(LIMA)
+def sync(db, now, download=fetch, since=None):
     today = now.date()
     stop = today + timedelta(days=1)
-    archive = json.loads(ARCHIVE.read_text(encoding="utf-8")) if ARCHIVE.exists() else {"days": {}}
-    days = archive["days"]
-    # Recupera días omitidos y vuelve a consultar la semana más reciente por correcciones.
-    start = today - timedelta(days=30)
-    if days:
-        start = min(date.fromisoformat(max(days)), today - timedelta(days=7))
-    latest_hour = now.strftime("%Y-%m-%dT%H:00")
-    while start < stop:
-        end = min(stop, start + timedelta(days=30))
-        readings = observations(start, end)
-        # Los pronósticos cubren todo el día; la estación solo puede medir horas transcurridas.
-        readings = {key: value for key, value in readings.items() if key <= latest_hour}
-        series, grid = forecasts(start, end)
-        merge_days(days, start, end, readings, series)
-        start = end
-    # Incluso antes del primer METAR del día, se publican los pronósticos disponibles.
-    # Los registros anteriores quedan intactos y las horas sin medición conservan null.
-    archive.update(station=STATION, coordinates=[LATITUDE, LONGITUDE], elevation=13, grid=grid,
-                   timezone="America/Lima", sources={"forecast": OPEN_METEO, "observed": IEM})
-    ARCHIVE.parent.mkdir(exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=ARCHIVE.parent, mode="w", encoding="utf-8",
-                                     delete=False) as output:
-        json.dump(archive, output, ensure_ascii=False, sort_keys=True)
-        output.write("\n")
-    os.replace(output.name, ARCHIVE)
-    print(f"{STATION} · {len(days)} días hasta {max(days)}")
+    calendar(db, STOP, stop)
+    events, errors, notices = [], [], []
+    grid = None
+    for src in SOURCES:
+        field = {"iem": "temperatura_c", "meteo": "meteo_24h_c", "gfs": "gfs_24h_c"}[src]
+        last = db.execute(f"SELECT max(hora_lima) FROM horas WHERE {field} IS NOT NULL").fetchone()[0]
+        start = min(today - timedelta(days=7), date.fromisoformat(last[:10]) if last else STOP)
+        if since:
+            start = min(start, since)
+        start = max(START, start)
+        while start < stop:
+            end = min(stop, start + timedelta(days=30))
+            try:
+                rows, issues, point = download(src, start, end, now)
+            except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+                errors.append(dict(fuente=src, desde=str(start), error=str(exc)))
+                # No avanzar más allá del lote fallido. Se reintentará en la próxima ejecución.
+                break
+            received = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            if src == "meteo":
+                grid = point
+            notices.extend([src, *issue] for issue in issues)
+            for key, data, flags in rows:
+                event = dict(hora_lima=key, fuente=src, recibido_utc=received,
+                             datos=data, incidencias=flags)
+                if point:
+                    event["cuadricula"] = point
+                if apply(db, event):
+                    events.append(event)
+            start = end
+    return events, errors, notices, grid
+
+
+def update(archive=ARCHIVE, journal=DELTA, database=DB, since=None):
+    now = datetime.now(LIMA)
+    old = json.loads(archive.read_text(encoding="utf-8")) if archive.exists() else {}
+    if since and not START <= since <= now.date():
+        raise ValueError("Fecha de recuperación fuera del histórico")
+    db = sqlite3.connect(":memory:")
+    try:
+        restore(db, journal)
+        events, errors, notices, grid = sync(db, now, since=since)
+        failures = len(errors)
+        if failures < len(SOURCES):
+            for run in pending(db, now):
+                try:
+                    cycle = fetch_cycle(run)
+                except (OSError, KeyError, TypeError, ValueError, IndexError) as exc:
+                    errors.append(dict(fuente="gfs_global_run", desde=run.isoformat(), error=str(exc)))
+                    break
+                apply(db, cycle)
+                events.append(cycle)
+        report = dict(inicio=now.isoformat(timespec="seconds"), revisiones=len(events),
+                      errores=errors, incidencias=notices, estado="parcial" if errors else "ok")
+        if failures == len(SOURCES) and not events:
+            print(dumps(report), flush=True)
+            raise RuntimeError("Todas las fuentes fallaron. Se conserva el último estado.")
+        web = web_data(db, old, now.date(), grid or old.get("grid"))
+        report["ultima_medicion"] = db.execute(
+            "SELECT max(hora_lima) FROM horas WHERE temperatura_c IS NOT NULL").fetchone()[0]
+        report["horas_hoy"] = sum(v is not None for v in web["days"][str(now.date())]["observed"])
+        payload = (json.dumps(web, sort_keys=True, ensure_ascii=False, allow_nan=False)+"\n").encode()
+        # El historial es la fuente persistente. Las dos salidas se pueden reconstruir.
+        if events:
+            path = journal / f"{now:%Y-%m}.jsonl"
+            previous = path.read_bytes() if path.exists() else b""
+            replace_file(path, previous + "".join(dumps(e)+"\n" for e in events).encode())
+        save(db, database)
+        if not archive.exists() or archive.read_bytes() != payload:
+            replace_file(archive, payload)
+        print(dumps(report), flush=True)
+        return report
+    finally:
+        db.close()
 
 
 if __name__ == "__main__":
-    update()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--desde", type=date.fromisoformat, help="Revisar desde AAAA-MM-DD en Lima")
+    args = parser.parse_args()
+    result = update(since=args.desde)
+    if result["errores"]:
+        raise SystemExit(2)

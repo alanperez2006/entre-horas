@@ -1,41 +1,39 @@
 import os
 import logging
 from datetime import datetime
-import requests
-import pyodbc
-from dotenv import load_dotenv
+import json
+from urllib.request import urlopen
+from urllib.parse import urlencode
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
-load_dotenv()
-
-SERVER = os.getenv("DB_SERVER", "localhost")
-DATABASE = os.getenv("DB_NAME", "EnvironmentalData")
-TRUSTED_CONNECTION = os.getenv("DB_TRUSTED_CONNECTION", "yes")
-
-API_URL = "https://api.open-meteo.com/v1/forecast?latitude=-12.0464&longitude=-77.0428&hourly=temperature_2m,relative_humidity_2m,surface_pressure&timezone=America%2FLima&forecast_days=1"
-
+API_URL = "https://api.open-meteo.com/v1/forecast?" + urlencode({
+    "latitude": -12.02329, "longitude": -77.10802, "elevation": 13,
+    "hourly": "temperature_2m,relative_humidity_2m,surface_pressure",
+    "timezone": "America/Lima", "forecast_days": 1,
+})
 
 def get_db_connection():
+    import pyodbc
+    from dotenv import load_dotenv
+
+    load_dotenv()
+    server = os.getenv("DB_SERVER", "localhost")
+    database = os.getenv("DB_NAME", "EnvironmentalData")
+    trusted = os.getenv("DB_TRUSTED_CONNECTION", "yes")
     connection_string = (
         f"DRIVER={{ODBC Driver 17 for SQL Server}};"
-        f"SERVER={SERVER};"
-        f"DATABASE={DATABASE};"
-        f"Trusted_Connection={TRUSTED_CONNECTION};"
+        f"SERVER={server};"
+        f"DATABASE={database};"
+        f"Trusted_Connection={trusted};"
     )
     return pyodbc.connect(connection_string)
 
 
 def extract_data(url: str) -> dict:
     logging.info("Iniciando extracción de datos desde la API...")
-    try:
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
-        logging.info("Extracción exitosa.")
-        return response.json()
-    except requests.exceptions.RequestException as e:
-        logging.error(f"Error en extracción: {e}")
-        raise
+    with urlopen(url, timeout=30) as response:
+        return json.load(response)
 
 
 def transform_data(raw_data: dict) -> list[tuple]:
@@ -47,7 +45,12 @@ def transform_data(raw_data: dict) -> list[tuple]:
     humidities = hourly.get("relative_humidity_2m", [])
     pressures = hourly.get("surface_pressure", [])
 
-    city = "Lima"
+    if raw_data.get("utc_offset_seconds") != -18000 or len(timestamps) != 24 or len(set(timestamps)) != 24:
+        raise ValueError("Se requiere un día completo en hora de Lima")
+    units = raw_data["hourly_units"]
+    if [units[k] for k in ("temperature_2m", "relative_humidity_2m", "surface_pressure")] != ["°C", "%", "hPa"]:
+        raise ValueError("Unidades incompatibles para SQL Server")
+    city = "Callao"
     country = "Peru"
     lat = float(raw_data.get("latitude"))
     lon = float(raw_data.get("longitude"))
@@ -109,7 +112,7 @@ def load_data(records: list[tuple]) -> None:
         conn.commit()
         logging.info(f"Carga exitosa: {len(records)} registros procesados en SQL Server.")
 
-    except pyodbc.Error as ex:
+    except Exception as ex:
         if conn:
             conn.rollback()
         logging.error(f"Error en base de datos: {ex}")

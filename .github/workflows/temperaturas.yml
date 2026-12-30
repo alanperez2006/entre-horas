@@ -6,7 +6,9 @@ on:
     branches: [main]
     paths:
       - actualizar.py
-      - tests/test_actualizar.py
+      - 'etl/**'
+      - 'historico/*.py'
+      - 'tests/test_*.py'
       - .github/workflows/temperaturas.yml
   workflow_dispatch:
 
@@ -24,18 +26,34 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests
-      - run: python actualizar.py
-      - name: Guardar solo las temperaturas
+      - name: Actualizar SPJC y comprobar la base local
+        id: etl
         run: |
-          if git diff --quiet -- data/spjc.json; then
+          result=0
+          python actualizar.py || result=$?
+          case "$result" in
+            0) ;;
+            2) echo "parcial=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$result" ;;
+          esac
+      - name: Guardar las nuevas versiones y la vista web
+        run: |
+          git add -- data/spjc.json datos/incremental
+          if git diff --cached --quiet; then
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/spjc.json
-          git commit -m "Actualizar automáticamente el historial de temperaturas de SPJC"
+          git commit -m "Actualizar observaciones y pronósticos de SPJC"
           git push origin HEAD:main
+      - name: Avisar si alguna fuente quedó pendiente
+        if: steps.etl.outputs.parcial == 'true'
+        run: |
+          echo "::error::Actualización parcial. Revisa las fuentes pendientes en el registro de la ejecución."
+          exit 1

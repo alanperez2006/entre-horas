@@ -81,7 +81,7 @@ function Process() {
       <div>
         <span className="methodStepIcon"><Layers size={25} strokeWidth={1.65} aria-hidden="true"/></span>
         <h3>Recolección</h3>
-        <p>El proceso consulta los pronósticos anteriores y los informes horarios de SPJC. Recupera días omitidos y revisa los registros recientes.</p>
+        <p>Consultamos los pronósticos archivados y los informes horarios de SPJC. Verificamos que cada informe corresponda a la estación y a la hora indicadas.</p>
       </div>
       <ArrowRight className="methodProcessArrow" aria-hidden="true"/>
       <div>
@@ -216,7 +216,7 @@ export default function Methodology({ archive }) {
         <h2 id="method-quality">Actualización y calidad de los datos</h2>
         <div className="methodQualityGrid">
           <div><Clock3 size={25} aria-hidden="true"/><h3>Actualización horaria</h3><p>El proceso automático busca las mediciones disponibles cada hora y consulta nuevamente los días recientes. La publicación puede demorarse según las fuentes y la ejecución programada.</p></div>
-          <div><Check size={25} aria-hidden="true"/><h3>Cobertura y datos faltantes</h3><p>Las horas futuras quedan pendientes. Si una observación aún no está disponible, no se estima ni se reemplaza por cero; se conserva cualquier registro previo válido y se excluyen del cálculo los pares incompletos.</p></div>
+          <div><Check size={25} aria-hidden="true"/><h3>Cobertura y datos faltantes</h3><p>Las horas futuras quedan pendientes. Si un informe mezcla estaciones, excluimos esa medición. Ante una demora conservamos el último dato válido. Los huecos se dejan sin estimar y se excluyen del cálculo.</p></div>
           <div><ThermometerSun size={25} aria-hidden="true"/><h3>Precisión de la medición</h3><p>La temperatura observada se reporta en grados enteros, aunque el pronóstico tenga decimales. Una coincidencia significa igualdad con el dato publicado, no una exactitud física ilimitada.</p></div>
         </div>
         <p className="methodCurrent"><Info size={19} aria-hidden="true"/> En esta etapa, Entre Horas utiliza pronósticos de Open-Meteo. El modelo predictivo propio aún no está integrado.</p>

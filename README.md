@@ -12,7 +12,7 @@ El proceso en Python consulta los [pronósticos archivados de Open-Meteo](https:
 
 Los registros se cruzan en hora local de Lima (UTC−5), en °C. Se excluyen del promedio los pares incompletos. La diferencia media absoluta es la suma de las diferencias absolutas dividida por las horas comparables. El error con signo es la temperatura pronosticada menos la observada. El error medio con signo (sesgo) es el promedio de estos valores y puede acercarse a cero cuando se compensan errores positivos y negativos. Las observaciones de SPJC se publican con precisión de grados enteros. Para comparar anticipaciones, el resumen de precisión toma únicamente las horas con datos de los tres pronósticos y la medición, pondera cada hora por igual y considera empate si las menores diferencias coinciden al redondear a dos decimales.
 
-La primera actualización carga los últimos 30 días completos y el día en curso. Las siguientes conservan el historial, recuperan días omitidos y revisan la última semana. Hoy se muestran los pronósticos disponibles para las 24 horas y las mediciones publicadas hasta el momento. Las horas futuras quedan pendientes. El archivo `data/spjc.json` contiene una serie por plazo y otra de observaciones por fecha, con posiciones de 0 a 23. Cada actualización se escribe de forma atómica. Si un dato desaparece temporalmente, se conserva su último valor disponible. Las mediciones se publican según su disponibilidad en IEM y pueden llegar después de la hora programada.
+El [proceso de actualización](etl/README.md) valida los METAR de SPJC, guarda revisiones incrementales, reconstruye una base SQLite para análisis y publica solo las series de temperatura en `data/spjc.json`. El histórico de entrenamiento y los ciclos identificados de GFS se mantienen fuera de la respuesta web. Se conserva la fecha de inicio del historial público existente. Las horas futuras y las observaciones descartadas quedan vacías.
 
 ## Histórico para el modelo predictivo
 
@@ -37,11 +37,11 @@ npm run build
 npm start
 ```
 
-El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está programado cada hora, al minuto 05, en `main`. También se ejecuta cuando cambia el proceso de actualización en esa rama y se puede iniciar manualmente. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda solo el archivo de datos. El alojamiento debe generar una versión de producción tras cada actualización. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los datos de la última versión publicada sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
+El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está programado cada hora, a los minutos 05, 20 y 40, en `main`. También se ejecuta cuando cambia el proceso de actualización en esa rama y se puede iniciar manualmente. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda las revisiones del mes y el archivo de la web. La hora de ejecución puede variar. El alojamiento debe generar una versión de producción tras cada actualización. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los datos de la última versión publicada sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
 
 ## ETL original en SQL Server
 
-`pipeline_sql.py` sigue disponible para consultar el pronóstico del día de Lima y actualizar temperatura, humedad y presión mediante `MERGE` en `LimaHourlyMetrics`. Requiere las dependencias de `requirements.txt`, ODBC Driver 17, SQL Server y la tabla existente. Acepta las variables `DB_SERVER`, `DB_NAME` y `DB_TRUSTED_CONNECTION`. El historial web de SPJC se puede generar de forma independiente.
+`pipeline_sql.py` sigue disponible para consultar el pronóstico del día para las coordenadas de SPJC en el Callao y actualizar temperatura, humedad y presión mediante `MERGE` en `LimaHourlyMetrics`. Requiere las dependencias de `requirements.txt`, ODBC Driver 17, SQL Server y la tabla existente. Acepta las variables `DB_SERVER`, `DB_NAME` y `DB_TRUSTED_CONNECTION`. Usa la clave de ciudad Callao y conserva las filas anteriores de Lima. La columna de presión de este exportador contiene presión superficial. El ETL principal funciona sin SQL Server.
 
 ## Créditos
 
