@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, ChevronDown, Clock3, ChevronLeft, ChevronRight, Layers, MapPin, ThermometerSun } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown, Clock3, ChevronLeft, ChevronRight, Layers, MapPin, ThermometerSun, Info, Check } from "lucide-react";
 import Chart from "./Chart";
 import Filter from "./Filter";
-import { clock, difference, statistics, temperature } from "./temperature";
+import { clock, compareAccuracy, difference, forecastLeads, statistics, temperature } from "./temperature";
 
 const sections = { comparar: "Comparar", historial: "Historial", metodologia: "Metodología" };
-const leads = ["24", "48", "72"];
+const leads = forecastLeads;
 const emptyDay = Object.fromEntries([...leads, "observed"].map(key => [key, Array(24).fill(null)]));
 const dateLabel = date => new Date(date + "T12:00:00Z").toLocaleDateString("es-PE", {
   day: "numeric", month: "short", year: "numeric", timeZone: "America/Lima",
@@ -115,6 +115,74 @@ function Detail({ day, hour, setHour, lead, pending }) {
   );
 }
 
+function ComparisonGuide({ lead, onMethod }) {
+  return (
+    <div className="comparisonGuide">
+      <Info aria-hidden="true" size={22} strokeWidth={1.7}/>
+      <p><strong>¿Qué estás comparando?</strong> Para cada hora del día elegido, comparamos la temperatura medida en el aeropuerto con el pronóstico de <strong>{lead} horas antes.</strong></p>
+      <a href="#metodologia" onClick={onMethod}>Cómo funciona <ArrowRight size={17} aria-hidden="true"/></a>
+    </div>
+  );
+}
+
+const accuracyNumber = new Intl.NumberFormat("es-PE", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
+const accuracyLabel = mean => mean === null ? "Sin dato" : accuracyNumber.format(mean).replace(".", ",") + " °C";
+
+function AccuracySummary({ days, date }) {
+  const [period, setPeriod] = useState("day");
+  const result = compareAccuracy(days, date, period);
+  const { count, possible, entries, winners } = result;
+  const tied = winners.length > 1;
+  const range = period === "day" ? dateLabel(date) : dateLabel(result.start) + " – " + dateLabel(result.end);
+  const scale = Math.max(1, ...entries.map(entry => entry.mean ?? 0));
+  const tiedLabels = new Intl.ListFormat("es-PE", { style: "long", type: "conjunction" }).format(winners.map(lead => lead + " h"));
+
+  return (
+    <section className="accuracySummary" aria-labelledby="accuracy-title">
+      <div className="accuracyHeading">
+        <div>
+          <h2 id="accuracy-title">¿Qué anticipación acertó más?</h2>
+          <p>Compara la diferencia media absoluta de los tres plazos.</p>
+        </div>
+        <div className="accuracyPeriod" role="group" aria-label="Periodo de precisión">
+          <button type="button" aria-pressed={period === "day"} onClick={() => setPeriod("day")}>Día</button>
+          <button type="button" aria-pressed={period === "week"} onClick={() => setPeriod("week")}>7 días</button>
+        </div>
+      </div>
+      <div className="accuracyCoverage">
+        <span><CalendarDays size={17} aria-hidden="true"/> {range}</span>
+        <span><strong>{count} de {possible}</strong> horas comparadas en los tres plazos</span>
+      </div>
+      <div className="accuracyCards">
+        {entries.map(({ lead, mean }) => {
+          const winner = winners.includes(lead);
+          return (
+            <div key={lead} className={`accuracyCard${winner ? " accuracyWinner" : ""}`}>
+              <div className="accuracyCardTop">
+                <span className="accuracyLead">{lead} h</span>
+                {winner && <span className="accuracyBadge"><Check size={15} aria-hidden="true"/>{tied ? "Empate" : "Más preciso"}</span>}
+              </div>
+              <span className="accuracyLeadDetail">{Number(lead) / 24 === 1 ? "1 día antes" : Number(lead) / 24 + " días antes"}</span>
+              <strong className="accuracyValue">{accuracyLabel(mean)}</strong>
+              <div className="accuracyTrack" aria-hidden="true">
+                <span style={{ width: `${mean === null ? 0 : mean / scale * 100}%` }}/>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="accuracyConclusion" role="status">
+        {count === 0 ? <p>Aún no hay horas con mediciones y pronósticos disponibles para los tres plazos en este periodo.</p>
+          : tied ? <p><strong>{tiedLabels}</strong> comparten la menor diferencia media en las horas comparadas.</p>
+          : <p>El pronóstico de <strong>{winners[0]} horas</strong> fue el más cercano a la temperatura medida en las horas comparadas.</p>}
+        <span>Cuanto menor es la diferencia, mayor es la precisión.</span>
+      </div>
+    </section>
+  );
+}
+
 function History({ day, hour, compare, pending }) {
   const measured = day.observed[hour];
   return (
@@ -154,6 +222,8 @@ function Method({ archive }) {
       <h3>Diferencia absoluta</h3>
       <p>Si se pronosticaron 29,9 °C y se midieron 30 °C, la diferencia es 0,1 °C.
         El promedio diario considera solo las horas con ambos valores. Dejamos un espacio en la curva cuando falta un registro.</p>
+      <h3>Precisión por anticipación</h3>
+      <p>Para comparar los tres plazos, usamos únicamente horas con una medición y los tres pronósticos. Calculamos la diferencia media absoluta de cada plazo sobre esas mismas horas. El periodo de 7 días incluye el día elegido y los seis anteriores. Las diferencias se muestran con dos decimales y, si los resultados mínimos coinciden a esa precisión, se indica un empate.</p>
     </article>
   );
 }
@@ -249,6 +319,7 @@ export default function Atlas({ archive: initialArchive }) {
                 <History day={day} hour={hour} pending={pending} compare={h => { setLead(h); window.location.hash = "comparar"; }}/>
               ) : (
                 <>
+                  <ComparisonGuide lead={lead} onMethod={event => navigate(event, "metodologia")}/>
                   <div className="dashboard">
                     <div className="graphPanel">
                       <h2>Temperatura por hora</h2>
@@ -262,6 +333,7 @@ export default function Atlas({ archive: initialArchive }) {
                     <div>Diferencia media absoluta<strong>{temperature(stats.mean)}</strong></div>
                     <div>Mayor diferencia<strong>{temperature(stats.largest)}{stats.count > 0 && " · " + clock(stats.peakHour)}</strong></div>
                   </div>
+                  <AccuracySummary days={archive.days} date={date}/>
                 </>
               )}
             </>

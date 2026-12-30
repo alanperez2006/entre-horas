@@ -2,7 +2,7 @@
 
 ¿Cuánto se acercó el pronóstico a la temperatura registrada en el aeropuerto Jorge Chávez? Entre Horas compara por hora los pronósticos de Open-Meteo con los informes meteorológicos de la estación SPJC, en el Callao. La interfaz Atlas costero está hecha en Next.js y React.
 
-- **Comparar** permite elegir un día y una anticipación de 24, 48 o 72 horas. Usa el puntero, el tacto o las flechas del teclado para elegir una hora.
+- **Comparar** permite elegir un día y una anticipación de 24, 48 o 72 horas. Usa el puntero, el tacto o las flechas del teclado para elegir una hora. El resumen de precisión compara los tres plazos en el día elegido o los siete días que terminan en esa fecha.
 - **Historial** muestra cómo cambió el pronóstico para esa hora entre los tres plazos. Al elegir uno se abre su curva diaria.
 - **Metodología** explica de dónde provienen las series, qué representan y cómo se comparan.
 
@@ -10,7 +10,7 @@
 
 El proceso en Python consulta los [pronósticos archivados de Open-Meteo](https://open-meteo.com/en/docs/previous-runs-api) para la posición y altitud de [SPJC](https://mesonet.agron.iastate.edu/sites/site.php?network=PE__ASOS&station=SPJC) y las [observaciones de Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/request/download.phtml?network=PE__ASOS). Las series de Open-Meteo corresponden a anticipaciones fijas. La página identifica el punto de cuadrícula del modelo y el lugar de la medición.
 
-Los registros se cruzan en hora local de Lima (UTC−5), en °C. Se excluyen del promedio los pares incompletos. La diferencia media absoluta es la suma de las diferencias absolutas dividida por las horas comparables. Las observaciones de SPJC se publican con precisión de grados enteros.
+Los registros se cruzan en hora local de Lima (UTC−5), en °C. Se excluyen del promedio los pares incompletos. La diferencia media absoluta es la suma de las diferencias absolutas dividida por las horas comparables. Las observaciones de SPJC se publican con precisión de grados enteros. Para comparar anticipaciones, el resumen de precisión toma únicamente las horas con datos de los tres pronósticos y la medición, pondera cada hora por igual y considera empate si las menores diferencias coinciden al redondear a dos decimales.
 
 La primera actualización carga los últimos 30 días completos y el día en curso. Las siguientes conservan el historial, recuperan días omitidos y revisan la última semana. Hoy se muestran los pronósticos disponibles para las 24 horas y las mediciones publicadas hasta el momento. Las horas futuras quedan pendientes. El archivo `data/spjc.json` contiene una serie por plazo y otra de observaciones por fecha, con posiciones de 0 a 23. Cada actualización se escribe de forma atómica. Si un dato desaparece temporalmente, se conserva su último valor disponible. Las mediciones se publican según su disponibilidad en IEM y pueden llegar después de la hora programada.
 
@@ -27,6 +27,7 @@ Abre http://localhost:3000. Para validar el procesamiento, descargar los datos r
 
 ```sh
 python -m unittest discover -s tests
+node --test tests/accuracy.test.mjs
 python actualizar.py
 npm run build
 npm start
