@@ -1,0 +1,57 @@
+referencia,variable,n,r,r_sin_ciclo
+Open-Meteo 24 h,temperatura_c,34455,-0.416876,-0.565474
+Open-Meteo 24 h,rocio_c,34455,-0.319158,-0.459156
+Open-Meteo 24 h,humedad_pct,34455,0.318360,0.357619
+Open-Meteo 24 h,viento_kt,34454,-0.248914,-0.164662
+Open-Meteo 24 h,qnh_hpa,34458,0.213779,0.169979
+Open-Meteo 24 h,visibilidad_mi,34453,-0.255834,-0.214794
+Open-Meteo 24 h,base1_ft,25274,-0.220697,-0.205916
+Open-Meteo 24 h,cavok,34459,-0.137808,-0.053539
+Open-Meteo 24 h,viento_variable,34459,0.049078,0.028836
+Open-Meteo 24 h,viento_este_kt,33888,0.241249,0.193462
+Open-Meteo 24 h,viento_norte_kt,33888,-0.247229,-0.161915
+Open-Meteo 24 h,depresion_rocio_c,34455,-0.327744,-0.369541
+Open-Meteo 24 h,cambio_c,34386,-0.105169,-0.110631
+Open-Meteo 24 h,tendencia_3h_c,34419,0.082914,-0.043339
+GFS 24 h,temperatura_c,34455,-0.433220,-0.660490
+GFS 24 h,rocio_c,34455,-0.310217,-0.502944
+GFS 24 h,humedad_pct,34455,0.364562,0.458736
+GFS 24 h,viento_kt,34454,-0.243189,-0.191590
+GFS 24 h,qnh_hpa,34458,0.201060,0.206396
+GFS 24 h,visibilidad_mi,34453,-0.292634,-0.279079
+GFS 24 h,base1_ft,25274,-0.241482,-0.254717
+GFS 24 h,cavok,34459,-0.101513,-0.041649
+GFS 24 h,viento_variable,34459,0.048130,0.032945
+GFS 24 h,viento_este_kt,33888,0.259328,0.223181
+GFS 24 h,viento_norte_kt,33888,-0.251080,-0.192654
+GFS 24 h,depresion_rocio_c,34455,-0.373099,-0.471019
+GFS 24 h,cambio_c,34386,-0.102764,-0.106467
+GFS 24 h,tendencia_3h_c,34419,0.057414,-0.041816
+Medición 25 h antes,temperatura_c,34947,0.158638,0.250967
+Medición 25 h antes,rocio_c,34947,0.000830,0.022885
+Medición 25 h antes,humedad_pct,34947,-0.307661,-0.370071
+Medición 25 h antes,viento_kt,34942,0.200746,0.098822
+Medición 25 h antes,qnh_hpa,34946,-0.086859,0.033619
+Medición 25 h antes,visibilidad_mi,34944,0.161391,0.126307
+Medición 25 h antes,base1_ft,25570,0.094845,0.118076
+Medición 25 h antes,cavok,34947,0.171068,0.161852
+Medición 25 h antes,viento_variable,34947,-0.033446,-0.005165
+Medición 25 h antes,viento_este_kt,34376,-0.172765,-0.117326
+Medición 25 h antes,viento_norte_kt,34376,0.257650,0.165310
+Medición 25 h antes,depresion_rocio_c,34947,0.308410,0.376955
+Medición 25 h antes,cambio_c,34878,0.334397,0.357889
+Medición 25 h antes,tendencia_3h_c,34911,0.004824,0.325474
+Medición 48 h antes,temperatura_c,34878,0.002846,0.004691
+Medición 48 h antes,rocio_c,34878,0.023614,0.037987
+Medición 48 h antes,humedad_pct,34878,0.032192,0.038816
+Medición 48 h antes,viento_kt,34877,0.048555,0.068164
+Medición 48 h antes,qnh_hpa,34881,0.017527,0.032205
+Medición 48 h antes,visibilidad_mi,34876,-0.017781,-0.005664
+Medición 48 h antes,base1_ft,25525,-0.055773,-0.056526
+Medición 48 h antes,cavok,34882,-0.000470,-0.003005
+Medición 48 h antes,viento_variable,34882,-0.015123,-0.017141
+Medición 48 h antes,viento_este_kt,34315,-0.039596,-0.048714
+Medición 48 h antes,viento_norte_kt,34315,0.059790,0.078120
+Medición 48 h antes,depresion_rocio_c,34878,-0.030224,-0.037082
+Medición 48 h antes,cambio_c,34851,-0.421681,-0.419858
+Medición 48 h antes,tendencia_3h_c,34845,-0.023446,-0.038930

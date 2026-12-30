@@ -18,6 +18,8 @@ El [proceso de actualización](etl/README.md) valida los METAR de SPJC, guarda r
 
 La [fase 1](historico/README.md) reúne los datos horarios de SPJC y los pronósticos de Open-Meteo de 2022 al 29 de diciembre de 2026. Incluye el corte por año, la cobertura mensual, el registro de incidencias y los comandos para reproducir la descarga. Este histórico es independiente de la actualización de la web.
 
+La [fase 2](etl/README.md) mantiene el historial y reconstruye SQLite. La [fase 3](analisis/README.md) analiza los ciclos de temperatura, los errores de pronóstico y las referencias locales de 2022 a 2025. Se reserva 2026 para evaluar el modelo una vez fijado su diseño.
+
 ## Desarrollo
 
 Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.
