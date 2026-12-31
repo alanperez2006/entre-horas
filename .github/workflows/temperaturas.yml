@@ -32,7 +32,7 @@ jobs:
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           unset GH_TOKEN
-          python -m unittest discover -s tests
+          python -m unittest discover -b -s tests
       - name: Calcular y validar los datos sin publicar
         env:
           EJECUTOR: ${{ github.event_name == 'push' && !github.event.created && 'AlanBot' || 'manual' }}
