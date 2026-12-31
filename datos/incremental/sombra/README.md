@@ -1,14 +1,14 @@
 # Entre Horas · Prueba en vivo en el Callao
 
-Última hora revisada: 31/12/2026 10:00 (Lima).
+Última hora revisada: 31/12/2026 11:00 (Lima).
 
 ## Última ronda de pronósticos
 
 | Plazo | Hora objetivo | Entre Horas | Open-Meteo | Lectura usada |
 |---|---|---:|---:|---|
-| 24 h | 01/01/2027 11:00 | 29.64 °C | 30.40 °C | 31/12 10:00 |
-| 48 h | 02/01/2027 11:00 | 29.44 °C | 30.00 °C | 31/12 10:00 |
-| 72 h | 03/01/2027 11:00 | 29.91 °C | 29.90 °C | 31/12 10:00 |
+| 24 h | 01/01/2027 12:00 | 30.08 °C | 30.60 °C | 31/12 11:00 |
+| 48 h | 02/01/2027 12:00 | 29.79 °C | 30.70 °C | 31/12 11:00 |
+| 72 h | 03/01/2027 12:00 | 30.22 °C | 30.50 °C | 31/12 11:00 |
 
 Cada fila apunta a una fecha distinta. Los resultados se evalúan al llegar la medición del aeropuerto. Las revisiones actualizan los errores y conservan los pronósticos.
 
@@ -36,9 +36,9 @@ Para considerar el cambio se requieren al menos 303 de 336 horas comunes (90 %) 
 
 Del 31/12/2026 13:00 al 14/01/2027 12:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 7 y 6.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 8 y 7.
 - Horas sin emisión al vencer el plazo, respectivamente: 16 y 17.
-- Lecturas con 1, 2 y 3 h de margen: 7, 0 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 8, 0 y 0.
 - Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
 
 Aún no hay horas con ambas predicciones y medición.
@@ -47,9 +47,9 @@ Aún no hay horas con ambas predicciones y medición.
 
 Del 01/01/2027 14:00 al 15/01/2027 13:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 6 y 5.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 7 y 6.
 - Horas sin emisión al vencer el plazo, respectivamente: 16 y 17.
-- Lecturas con 1, 2 y 3 h de margen: 6, 0 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 7, 0 y 0.
 - Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
 
 Aún no hay horas con ambas predicciones y medición.
@@ -58,9 +58,9 @@ Aún no hay horas con ambas predicciones y medición.
 
 Del 02/01/2027 14:00 al 16/01/2027 13:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 6 y 5.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 7 y 6.
 - Horas sin emisión al vencer el plazo, respectivamente: 16 y 17.
-- Lecturas con 1, 2 y 3 h de margen: 6, 0 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 7, 0 y 0.
 - Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
 
 Aún no hay horas con ambas predicciones y medición.
