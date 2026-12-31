@@ -2,7 +2,7 @@
 
 [Seguimiento de la prueba en vivo](../datos/incremental/sombra/README.md) · [Modelo de 24 h](../modelos/prueba_2026/) · [Modelo de 48 h](../modelos/h48/) · [Modelo de 72 h](../modelos/h72/)
 
-La página pública conserva su fuente. El bot ejecuta la prueba al terminar el procesamiento de `actualizar.py`. El flujo existente guarda los cambios en `datos/incremental/sombra/` con las demás actualizaciones. No necesita credenciales nuevas ni un segundo programador. Si la ingesta completa falla, no se emite. Si falla el análisis tras la ingesta, el flujo puede guardar los datos de la web y señalar el error.
+La página pública conserva su fuente. La tarea horaria de AlanBot (GitHub: `AlanAPS`) ejecuta la prueba al terminar el procesamiento de `actualizar.py` y guarda los cambios en `datos/incremental/sombra/` con las demás actualizaciones. GitHub Actions queda como recuperación manual. Si la ingesta completa falla, no se emite. Si falla el análisis tras la ingesta, el flujo puede guardar los datos de la web y señalar el error.
 
 ## Qué se registra
 

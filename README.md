@@ -70,7 +70,7 @@ npm run build
 npm start
 ```
 
-El flujo de GitHub Actions en `.github/workflows/temperaturas.yml` está programado cada hora, a los minutos 05, 20 y 40, en `main`. También se ejecuta cuando cambia el proceso de actualización en esa rama y se puede iniciar manualmente. Necesita permiso para escribir en esa rama. Cuando hay cambios, guarda las revisiones del mes y el archivo de la web. La hora de ejecución puede variar. El alojamiento debe generar una versión de producción tras cada actualización. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los datos de la última versión publicada sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
+Desde el 31 de diciembre de 2026, la tarea programada «Entre Horas · AlanBot» de ChatGPT ejecuta cada hora, al minuto 20 de Lima, el proceso de actualización en una copia del último commit de `main`. Publica las nuevas revisiones y el archivo web mediante un único commit de la cuenta GitHub `AlanAPS` (AlanBot). GitHub Actions queda disponible únicamente para recuperación manual con `workflow_dispatch`, previa pausa de la tarea para evitar dos escritores simultáneos. La hora efectiva de ejecución puede variar. Vercel genera una versión de producción tras los nuevos commits de `main`. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los últimos datos publicados sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
 
 ## ETL original en SQL Server
 
