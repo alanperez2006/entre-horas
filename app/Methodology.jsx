@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PipelineStatus from "./PipelineStatus";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock3, Info, Layers, MapPin, Minus, ThermometerSun } from "lucide-react";
 import { signedDifference, signedTemperature, statistics, temperature } from "./temperature";
 
@@ -286,6 +287,7 @@ export default function Methodology({ archive }) {
         </div>
         <p className="methodCurrent"><Info size={19} aria-hidden="true"/> {local ? "Los cálculos usan los valores originales antes de redondearlos para la pantalla. Si falta una predicción propia, la hora queda sin comparar." : "Las métricas de Comparar e Historial corresponden a Open-Meteo. Los resultados de la prueba de Entre Horas se calculan por separado."}</p>
       </section>
+      <PipelineStatus/>
     </article>
   );
 }

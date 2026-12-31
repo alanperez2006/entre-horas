@@ -51,6 +51,14 @@ Para volver a Open-Meteo, recompila con `ENTRE_HORAS_FORECAST=open-meteo` o sin 
 
 El [informe de seguimiento](datos/incremental/sombra/README.md) compara ambos pronósticos a 24, 48 y 72 h con las observaciones del Jorge Chávez. El período común va del 2 de enero de 2027 a las 14:00 al 16 de enero a las 13:00, hora de Lima. El [detalle horario](datos/incremental/sombra/evaluacion.csv) permite revisar las exclusiones. El [criterio de evaluación](sombra/README.md#fase-73--evaluación-en-vivo) orienta la decisión manual de la fase 7.4.
 
+## Monitoreo de la operación
+
+`python actualizar.py --ejecutor AlanBot` guarda cada intento real en el diario mensual de [monitoreo](datos/incremental/monitoreo/) y el resumen `estado.json`. Si el programador proporciona un instante exacto, `--programada AAAA-MM-DDTHH:MM:SS-05:00` registra el desfase; se deja vacío si no consta. La página muestra el estado en Metodología y `/api/estado` lo expone sin cambiar la respuesta meteorológica.
+
+El registro distingue descarga exitosa, fuente pendiente o limitada, falta de consulta, error de evaluación y emisión disponible por plazo. La ventana de 24 horas cerradas cuenta cada hora de inicio una sola vez desde el comienzo de la tarea de AlanBot (31/12/2026 a las 10:20). Los intentos manuales quedan registrados y no cuentan como ejecución programada. Sin un registro publicado no es posible determinar si el ejecutor nunca arrancó o si falló la publicación. Los huecos de emisión se calculan a partir de los diarios prospectivos. El seguimiento no altera los modelos ni la ventana de evaluación de la fase 7.3.
+
+Si se produce una falla total de ingesta (código 3), AlanBot publica únicamente el registro de operación. Si la actualización es parcial (código 2), conserva los resultados válidos y registra los faltantes. Una ejecución con fuentes y emisiones completas devuelve 0. La página avisa cuando no llega un registro de AlanBot reciente; la hora de publicación puede diferir de la hora real de ejecución.
+
 ## Desarrollo
 
 Usa Node.js 22 o 24 y Python 3.12. La web incluye una muestra histórica real y se puede iniciar sin acceso a las fuentes meteorológicas.

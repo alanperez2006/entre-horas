@@ -65,6 +65,12 @@ def sync(db, now, download=fetch, since=None):
     return events, errors, notices, grid
 
 
+class UpdateFailure(RuntimeError):
+    def __init__(self, report):
+        super().__init__("Todas las fuentes fallaron. Se conserva el último estado.")
+        self.report = report
+
+
 def update(archive=ARCHIVE, journal=DELTA, database=DB, since=None):
     now = datetime.now(LIMA)
     old = json.loads(archive.read_text(encoding="utf-8")) if archive.exists() else {}
@@ -75,8 +81,10 @@ def update(archive=ARCHIVE, journal=DELTA, database=DB, since=None):
         restore(db, journal)
         events, errors, notices, grid = sync(db, now, since=since)
         failures = len(errors)
+        cycles = 0
         if failures < len(SOURCES):
             for run in pending(db, now):
+                cycles += 1
                 try:
                     cycle = fetch_cycle(run)
                 except (OSError, KeyError, TypeError, ValueError, IndexError) as exc:
@@ -85,10 +93,10 @@ def update(archive=ARCHIVE, journal=DELTA, database=DB, since=None):
                 apply(db, cycle)
                 events.append(cycle)
         report = dict(inicio=now.isoformat(timespec="seconds"), revisiones=len(events),
-                      errores=errors, incidencias=notices, estado="parcial" if errors else "ok")
+                      errores=errors, incidencias=notices, ciclos_consultados=cycles, estado="parcial" if errors else "ok")
         if failures == len(SOURCES) and not events:
             print(dumps(report), flush=True)
-            raise RuntimeError("Todas las fuentes fallaron. Se conserva el último estado.")
+            raise UpdateFailure(report)
         web = web_data(db, old, now.date(), grid or old.get("grid"))
         report["ultima_medicion"] = db.execute(
             "SELECT max(hora_lima) FROM horas WHERE temperatura_c IS NOT NULL").fetchone()[0]
@@ -108,19 +116,41 @@ def update(archive=ARCHIVE, journal=DELTA, database=DB, since=None):
         db.close()
 
 
+def run_pipeline(since=None, executor="manual", scheduled=None):
+    from etl.monitoreo import record, save_attempt
+    from sombra.seguimiento import run
+    started = datetime.now(LIMA)
+    result = batches = None
+    fatal = shadow_error = False
+    try:
+        result = update(since=since)
+    except Exception as exc:
+        fatal = True
+        if isinstance(exc, UpdateFailure):
+            result = exc.report
+        print("::error::Fallo de ingesta de SPJC", flush=True)
+        print(dumps({"error_actualizacion": str(exc)}), flush=True)
+    if not fatal:
+        try:
+            batches = run()
+        except Exception as exc:
+            shadow_error = True
+            print("::error::Fallo en la evaluación en paralelo de SPJC", flush=True)
+            print(dumps({"error_sombra": str(exc)}), flush=True)
+    entry = record(started, datetime.now(LIMA), executor, scheduled, result, batches, ARCHIVE,
+                   fatal=fatal, shadow_error=shadow_error)
+    save_attempt(entry)
+    print(dumps({"monitoreo": entry}), flush=True)
+    return 3 if fatal else 2 if entry["estado"] != "ok" else 0
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--desde", type=date.fromisoformat, help="Revisar desde AAAA-MM-DD en Lima")
+    parser.add_argument("--ejecutor", choices=("AlanBot", "manual"), default="manual")
+    parser.add_argument("--programada", type=datetime.fromisoformat,
+                        help="Instante programado con zona, solo si consta en el programador")
     args = parser.parse_args()
-    result = update(since=args.desde)
-    # El bot ya incluye datos/incremental en el commit. Una avería del modelo
-    # no debe impedir la publicación de la observación ni del pronóstico web.
-    try:
-        from sombra.seguimiento import run
-        run()
-    except Exception as exc:
-        print("::error::Fallo en la evaluación en paralelo de SPJC")
-        print(dumps({"error_sombra": str(exc)}), flush=True)
-        raise SystemExit(2)
-    if result["errores"]:
-        raise SystemExit(2)
+    if args.programada and args.programada.utcoffset() is None:
+        parser.error("--programada requiere una zona horaria")
+    raise SystemExit(run_pipeline(args.desde, args.ejecutor, args.programada))

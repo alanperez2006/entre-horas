@@ -176,7 +176,7 @@ def cycle(db, folder, now=clock, request=download):
 def run(database=DB, folder=FOLDER):
     with closing(sqlite3.connect(database.resolve().as_uri()+"?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
-        cycle(db, folder)
+        return cycle(db, folder)
 
 
 if __name__ == "__main__":
