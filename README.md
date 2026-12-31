@@ -78,7 +78,11 @@ npm run build
 npm start
 ```
 
-Desde el 31 de diciembre de 2026, la tarea programada «Entre Horas · AlanBot» de ChatGPT ejecuta cada hora, al minuto 20 de Lima, el proceso de actualización en una copia del último commit de `main`. Publica las nuevas revisiones y el archivo web mediante un único commit de la cuenta GitHub `AlanAPS` (AlanBot). GitHub Actions queda disponible únicamente para recuperación manual con `workflow_dispatch`, previa pausa de la tarea para evitar dos escritores simultáneos. La hora efectiva de ejecución puede variar. Vercel genera una versión de producción tras los nuevos commits de `main`. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los últimos datos publicados sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
+La tarea «Entre Horas · AlanBot» de ChatGPT se programa cada hora al minuto 20 de Lima. AlanBot (`AlanAPS`) adelanta la rama `alanbot/calculo` al último commit de `main` sin crear commits de control. El flujo de GitHub Actions solo lee el repositorio y ejecuta las pruebas y el cálculo con Python 3.12. La creación inicial de la rama y las pruebas con `workflow_dispatch` se registran como manuales. Si la rama ya coincide con `main`, hay que comprobar el intento anterior y repetir el cálculo cuando corresponda.
+
+El módulo `etl.entrega` verifica los diarios y las emisiones y devuelve los archivos públicos cambiados en fragmentos numerados (`SPJC_DATA`), con un manifiesto (`SPJC_RESULT`) que contiene el commit de origen, el estado y los identificadores de los archivos. AlanBot comprueba los identificadores al reconstruir los archivos y publica un único commit con control de concurrencia sobre `main`. Se descarta una entrega incompleta o de una versión anterior. El flujo carece de horario propio y de permisos para hacer commits.
+
+La hora efectiva de ejecución puede variar. Vercel genera una versión de producción tras los nuevos commits de `main`. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los últimos datos publicados sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
 
 ## ETL original en SQL Server
 
