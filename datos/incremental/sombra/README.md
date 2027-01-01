@@ -1,14 +1,14 @@
 # Entre Horas · Prueba en vivo en el Callao
 
-Última hora revisada: 31/12/2026 21:00 (Lima).
+Última hora revisada: 31/12/2026 22:00 (Lima).
 
 ## Última ronda de pronósticos
 
 | Plazo | Hora objetivo | Entre Horas | Open-Meteo | Lectura usada |
 |---|---|---:|---:|---|
-| 24 h | 01/01/2027 22:00 | 27.31 °C | 27.20 °C | 31/12 21:00 |
-| 48 h | 02/01/2027 22:00 | 27.36 °C | 27.70 °C | 31/12 21:00 |
-| 72 h | 03/01/2027 22:00 | 27.33 °C | 27.70 °C | 31/12 21:00 |
+| 24 h | 01/01/2027 23:00 | 27.39 °C | 27.10 °C | 31/12 22:00 |
+| 48 h | 02/01/2027 23:00 | 27.59 °C | 27.60 °C | 31/12 22:00 |
+| 72 h | 03/01/2027 23:00 | 27.62 °C | 27.60 °C | 31/12 22:00 |
 
 Cada fila apunta a una fecha distinta. Los resultados se evalúan al llegar la medición del aeropuerto. Las revisiones actualizan los errores y conservan los pronósticos.
 
@@ -36,10 +36,10 @@ Para considerar el cambio se requieren al menos 303 de 336 horas comunes (90 %) 
 
 Del 31/12/2026 13:00 al 14/01/2027 12:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 11 y 10.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 12 y 11.
 - Horas sin emisión al vencer el plazo, respectivamente: 23 y 24.
-- Lecturas con 1, 2 y 3 h de margen: 11, 0 y 0.
-- Horas transcurridas: 9. Sin medición: 0. Comparables: 3.
+- Lecturas con 1, 2 y 3 h de margen: 12, 0 y 0.
+- Horas transcurridas: 10. Sin medición: 0. Comparables: 3.
 
 | Método | MAE °C | Sesgo °C | RMSE °C | Dentro de ±1 °C |
 |---|---:|---:|---:|---:|
@@ -51,9 +51,9 @@ Del 31/12/2026 13:00 al 14/01/2027 12:00.
 
 Del 01/01/2027 14:00 al 15/01/2027 13:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 10 y 9.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 11 y 10.
 - Horas sin emisión al vencer el plazo, respectivamente: 23 y 24.
-- Lecturas con 1, 2 y 3 h de margen: 10, 0 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 11, 0 y 0.
 - Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
 
 Aún no hay horas con ambas predicciones y medición.
@@ -62,9 +62,9 @@ Aún no hay horas con ambas predicciones y medición.
 
 Del 02/01/2027 14:00 al 16/01/2027 13:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 10 y 9.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 11 y 10.
 - Horas sin emisión al vencer el plazo, respectivamente: 23 y 24.
-- Lecturas con 1, 2 y 3 h de margen: 10, 0 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 11, 0 y 0.
 - Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
 
 Aún no hay horas con ambas predicciones y medición.
