@@ -4,6 +4,8 @@ from functools import lru_cache
 from http.client import HTTPException
 import json
 import math
+from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -25,8 +27,18 @@ def download(first, last):
                   hourly="temperature_2m", timezone="America/Lima",
                   start_date=first, end_date=last)
     req = Request(API+"?"+urlencode(params), headers={"User-Agent": "EntreHoras/3.0"})
-    with urlopen(req, timeout=12) as response:
-        return json.load(response)
+    for attempt in range(3):
+        try:
+            with urlopen(req, timeout=12) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            if exc.code not in (500, 502, 503, 504) or attempt == 2:
+                raise
+            exc.close()
+        except (TimeoutError, URLError, ConnectionError, HTTPException):
+            if attempt == 2:
+                raise
+        sleep(3 * (attempt + 1))
 
 
 def live_reference(target):

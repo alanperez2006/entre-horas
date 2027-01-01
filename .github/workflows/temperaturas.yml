@@ -1,8 +1,11 @@
-name: Calcular SPJC para AlanBot
+name: Actualizar SPJC con AlanBot
 on:
-  push:
-    branches: [alanbot/calculo]
+  schedule:
+    - cron: '20,45 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/temperaturas.yml']
 
 permissions:
   contents: read
@@ -13,27 +16,144 @@ concurrency:
 
 jobs:
   calcular:
-    if: >-
-      github.repository == 'alanperez2006/entre-horas' &&
-      ((github.event_name == 'push' && github.actor == 'AlanAPS') ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    if: github.repository == 'alanperez2006/entre-horas' && github.ref == 'refs/heads/main'
+    outputs:
+      publish: ${{ steps.entrega.outputs.publish }}
+      sha: ${{ steps.entrega.outputs.sha }}
+      code: ${{ steps.entrega.outputs.code }}
+      base: ${{ steps.version.outputs.base }}
+      artifact: spjc-${{ github.run_id }}-${{ github.run_attempt }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: refs/heads/main
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verificar el origen y ejecutar pruebas
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Registrar versión y ejecutar pruebas sin permisos de escritura
+        id: version
         run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          unset GH_TOKEN
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           python -m unittest discover -b -s tests
-      - name: Calcular y validar los datos sin publicar
+      - name: Calcular y validar la entrega de SPJC
+        id: entrega
+        run: python -m etl.publicar
+      - name: Empaquetar solo el commit de datos
+        if: steps.entrega.outputs.publish == 'true'
+        run: git bundle create "$RUNNER_TEMP/spjc.bundle" HEAD ^HEAD^
+      - uses: actions/upload-artifact@v4
+        if: steps.entrega.outputs.publish == 'true'
+        with:
+          name: spjc-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/spjc.bundle
+          retention-days: 1
+          if-no-files-found: error
+
+  publicar:
+    needs: calcular
+    if: needs.calcular.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.calcular.outputs.base }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.calcular.outputs.artifact }}
+          path: ${{ runner.temp }}/entrega
+      - name: Validar el commit sin ejecutar el contenido descargado
         env:
-          EJECUTOR: ${{ github.event_name == 'push' && !github.event.created && 'AlanBot' || 'manual' }}
-        run: python -m etl.entrega "$EJECUTOR"
+          EXPECTED: ${{ needs.calcular.outputs.sha }}
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/entrega/spjc.bundle"
+          git bundle verify "$bundle"
+          git fetch --no-tags "$bundle" HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          test "$(git show -s --format=%P FETCH_HEAD)" = "$(git rev-parse HEAD)"
+          test "$(git show -s --format=%ae FETCH_HEAD)" = '146782109+AlanAPS@users.noreply.github.com'
+          test "$(git show -s --format=%ce FETCH_HEAD)" = '146782109+AlanAPS@users.noreply.github.com'
+          python -I - <<'PY'
+          import re, subprocess
+          allowed = re.compile(r'data/spjc[.]json|datos/incremental/(?:(?:monitoreo/|sombra/(?:h48/|h72/)?)?[0-9]{4}-(?:0[1-9]|1[0-2])[.]jsonl|monitoreo/estado[.]json|sombra/(?:evaluacion[.]csv|README[.]md))')
+          raw = subprocess.check_output(['git','diff','--raw','--no-renames','-z','HEAD','FETCH_HEAD']).decode().split(chr(0))
+          for meta, path in zip(raw[::2], raw[1::2]):
+              if not allowed.fullmatch(path) or meta.split()[1] != '100644' or meta.split()[-1] not in ('A','M'):
+                  raise SystemExit('Cambio no permitido en la entrega')
+          if 'datos/incremental/monitoreo/estado.json' not in raw[1::2]:
+              raise SystemExit('Falta estado.json')
+          PY
+      - name: Publicar un único commit sin sobrescribir main
+        env:
+          BOT_TOKEN: ${{ secrets.ALANBOT_TOKEN }}
+          TEMP_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.calcular.outputs.sha }}
+          BASE: ${{ needs.calcular.outputs.base }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BOT_TOKEN" ]]; then
+            export GH_TOKEN="$BOT_TOKEN"
+            test "$(gh api user --jq .login)" = AlanAPS
+            echo "Autenticación de AlanBot verificada."
+          else
+            export GH_TOKEN="$TEMP_TOKEN"
+            echo "Se usa el token temporal de Actions. Autor y committer: AlanBot."
+          fi
+          unset BOT_TOKEN TEMP_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          remote_head() { gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha; }
+          for delay in 0 5 15; do
+            sleep "$delay"
+            current=$(remote_head) || continue
+            if [[ "$current" == "$EXPECTED" ]]; then break; fi
+            if [[ "$current" != "$BASE" ]]; then
+              echo "::error::main avanzó durante el cálculo. Se conserva la versión remota."
+              exit 1
+            fi
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "$EXPECTED:refs/heads/main" && break
+          done
+          test "$(remote_head)" = "$EXPECTED"
+          echo "Commit confirmado en main: $EXPECTED"
+
+  verificar:
+    needs: [calcular, publicar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.calcular.outputs.sha }}
+          persist-credentials: false
+      - name: Comprobar la entrega en producción
+        env:
+          RESULT: ${{ needs.calcular.outputs.code }}
+        run: |
+          python -I - <<'PY'
+          import json, time
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from http.client import HTTPException
+          expected = json.loads(Path("datos/incremental/monitoreo/estado.json").read_bytes())["ultima"]
+          for attempt in range(24):
+              time.sleep(8)
+              req = Request("https://entre-horas-indol.vercel.app/api/estado", headers={"Cache-Control":"no-cache"})
+              try:
+                  with urlopen(req, timeout=6) as response:
+                      actual = json.load(response).get("ultima")
+                  if actual == expected:
+                      print("Vercel confirmó la entrega", expected["inicio"], expected["ultima_medicion"])
+                      break
+              except (OSError, ValueError, HTTPException):
+                  continue
+          else:
+              raise SystemExit("Commit publicado. No se pudo verificar la entrega en Vercel.")
+          PY
+          if [[ "$RESULT" == 2 ]]; then echo "::warning::Cobertura parcial de SPJC"; fi
+          if [[ "$RESULT" == 3 ]]; then echo "::error::Fallo de ingesta registrado"; exit 1; fi
