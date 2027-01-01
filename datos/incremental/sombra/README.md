@@ -39,7 +39,7 @@ Del 31/12/2026 13:00 al 14/01/2027 12:00.
 - Pronósticos guardados de Entre Horas y Open-Meteo: 18 y 17.
 - Horas sin emisión al vencer el plazo, respectivamente: 32 y 33.
 - Lecturas con 1, 2 y 3 h de margen: 16, 2 y 0.
-- Horas transcurridas: 25. Sin medición: 1. Comparables: 7.
+- Horas transcurridas: 25. Sin medición: 0. Comparables: 7.
 
 | Método | MAE °C | Sesgo °C | RMSE °C | Dentro de ±1 °C |
 |---|---:|---:|---:|---:|
