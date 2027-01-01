@@ -29,19 +29,35 @@ function useArchive(initialArchive) {
     async function refresh() {
       if (document.visibilityState === "hidden") return;
       request?.abort();
-      request = new AbortController();
+      const current = new AbortController();
+      request = current;
       try {
-        const response = await fetch("/api/temperaturas", { cache: "no-store", signal: request.signal });
+        const response = await fetch("/api/temperaturas", { cache: "no-store", signal: current.signal });
         if (!response.ok) return;
         const latest = await response.json();
-        if (active && latest.station === initialArchive.station && Object.keys(latest.days || {}).length) {
-          setArchive(latest);
+        if (active && !current.signal.aborted && latest.station === initialArchive.station && Object.keys(latest.days || {}).length) {
+          // Una interrupción temporal de IEM no debe borrar una lectura ya recibida.
+          setArchive(previous => {
+            if (previous.provider !== latest.provider) return latest;
+            const days = { ...latest.days };
+            for (const [date, day] of Object.entries(days)) {
+              const prior = previous.days[date];
+              if (!prior) continue;
+              const combined = { ...day };
+              for (const key of latest.provider === "local" ? ["observed"] : ["observed", ...leads]) {
+                combined[key] = day[key].map((n, i) => n ?? prior[key][i]);
+              }
+              days[date] = combined;
+            }
+            return { ...latest, days };
+          });
         }
       } catch {
         // Ante una interrupción, se mantienen los últimos datos disponibles.
       }
     }
-    const timer = window.setInterval(refresh, 5 * 60 * 1000);
+    refresh();
+    const timer = window.setInterval(refresh, 2 * 60 * 1000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       active = false;
@@ -399,7 +415,7 @@ export default function Atlas({ archive: initialArchive }) {
                 <strong>Hoy · En curso</strong>
                 <span>{lastMeasured >= 0
                   ? `Última medición a las ${clock(lastMeasured)} · ${day.observed.filter(Number.isFinite).length} de 24 horas registradas.`
-                  : "Aún no hay mediciones publicadas para hoy."} Actualización cada hora.</span>
+                  : "Aún no hay mediciones publicadas para hoy."} La estación publica una lectura por hora.</span>
               </div>}
               {local && (future || !available.includes(lead)) && <div className="dayStatus" role="status">
                 <strong>{future ? "Medición pendiente" : "Registro propio"}</strong>

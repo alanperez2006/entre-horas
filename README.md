@@ -34,7 +34,7 @@ La [fase 6.3](sombra/README.md) ejecuta los modelos de 24, 48 y 72 h en paralelo
 
 ## Fases 7.1 y 7.2 · Pronóstico propio y metodología
 
-La portada y `/api/temperaturas` usan la misma fuente al compilar. La configuración pública sigue usando Open-Meteo por defecto. La sección Metodología identifica la fuente activa y muestra los errores de la prueba histórica de 2026 por plazo, separados del [seguimiento en vivo](datos/incremental/sombra/README.md).
+La portada parte del archivo compilado. La API consulta las fuentes en tiempo real para completar huecos recientes. La configuración pública sigue usando Open-Meteo por defecto. La sección Metodología identifica la fuente activa y muestra los errores de la prueba histórica de 2026 por plazo, separados del [seguimiento en vivo](datos/incremental/sombra/README.md).
 
 Para probar el pronóstico propio en una copia local después de instalar las dependencias, ejecuta en Bash
 
@@ -82,7 +82,7 @@ GitHub Actions programa la actualización de SPJC al minuto 20 de cada hora. Al 
 
 El flujo comprueba las pruebas del proyecto, ejecuta `etl.publicar` y valida los archivos con `etl.entrega.prepare`. Solo incorpora los archivos validados y comprueba sus identificadores antes de crear el commit. Git rechaza una publicación que sobrescriba cambios de otra ejecución. El autor y el committer son AlanBot (`AlanAPS`). Para subir el commit se comprueba la identidad de `ALANBOT_TOKEN` si está configurado como secreto de Actions. Si falta, se usa el token temporal del repositorio. El cálculo y la comprobación final son de solo lectura. Un trabajo independiente verifica el commit empaquetado, su origen, su autor y sus rutas antes de subirlo. Después se compara la última entrega con `/api/estado` de producción.
 
-La hora efectiva de ejecución puede variar. Vercel genera una versión de producción tras los nuevos commits de `main`. La página abierta consulta periódicamente `/api/temperaturas` para recuperar los últimos datos publicados sin perder la selección de fecha y hora. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
+La hora efectiva de ejecución puede variar. Vercel genera una versión de producción tras los nuevos commits de `main`. Al abrir la página, al volver a la pestaña y cada dos minutos mientras esté visible, se consulta `/api/temperaturas`. La API dinámica completa las lecturas que faltan de hoy y ayer directamente desde IEM (SPJC), validando el informe METAR y la hora de Lima. Para el modo Open-Meteo consulta también Previous Runs cuando faltan pronósticos. La caché de Vercel dura dos minutos y puede servir el resultado anterior durante un minuto adicional al revalidar. Esta lectura no escribe en el repositorio ni genera o reconstruye emisiones de los modelos. La llegada de los informes de IEM y la ejecución programada pueden sufrir demoras.
 
 ## ETL original en SQL Server
 

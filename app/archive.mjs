@@ -1,4 +1,4 @@
-// Solo en el servidor. La página y la API estática se generan con la misma fuente.
+// El servidor usa el mismo archivo base para la página y la API de lecturas recientes.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 

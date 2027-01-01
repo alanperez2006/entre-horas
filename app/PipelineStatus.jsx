@@ -44,13 +44,14 @@ export default function PipelineStatus() {
   const expected = automatic?.inicio ? new Date(automatic.inicio).getTime()+90*60000 : scheduleStart ? scheduleStart+40*60000 : null;
   const delayed = now && expected && now>expected;
   const age = last?.ultima_medicion && now ? Math.max(0,Math.floor((now-new Date(last.ultima_medicion).getTime())/60000)) : null;
+  const staleReading = last?.inicio && (!last.ultima_medicion || last.ultima_medicion.slice(0,13) < last.inicio.slice(0,13));
   return (
     <section className="methodSection" aria-labelledby="pipeline-title">
       <h2 id="pipeline-title">Estado de actualización</h2>
       <div className="pipelinePanel">
         <div className="pipelineHeader">
-          <div><h3><Activity size={24} aria-hidden="true"/> Seguimiento de Entre Horas</h3><p>AlanBot · Cada hora al minuto 20 · Hora de Lima</p></div>
-          {last && <State complete value={delayed ? "demora" : last.estado}/>}
+          <div><h3><Activity size={24} aria-hidden="true"/> Seguimiento del proceso horario</h3><p>Registro de AlanBot · Hora de Lima</p></div>
+          {last && <State complete value={delayed ? "demora" : last.estado === "ok" && staleReading ? "pendiente" : last.estado}/>}
         </div>
         {!last ? <p>{error ? "El registro de estado no está disponible en este momento." : data ? "El primer registro de monitoreo aparecerá tras una ejecución del pipeline." : "Cargando el último registro…"}</p> : <>
           {delayed && <p className="pipelineWarning" role="status">No hay un registro reciente de AlanBot. Puede haber una demora en la ejecución o publicación.</p>}
@@ -58,7 +59,7 @@ export default function PipelineStatus() {
           <div className="pipelineFacts">
             <div><span>Última ejecución registrada</span><strong>{time(last.inicio)}</strong><small>{last.ejecutor} · {last.duracion_s} s de ejecución</small></div>
             <div><span>Última ejecución de AlanBot</span><strong>{time(automatic?.inicio)}</strong><small>{automatic?.retraso_s != null ? "Desfase respecto al horario: "+Math.round(automatic.retraso_s/60)+" min" : "Desfase no registrado"}</small></div>
-            <div><span>Última medición de SPJC</span><strong>{time(last.ultima_medicion)}</strong><small>{age != null ? "Antigüedad: "+Math.floor(age/60)+" h "+age%60+" min" : "Antigüedad pendiente"}</small></div>
+            <div><span>Última medición archivada</span><strong>{time(last.ultima_medicion)}</strong><small>{age != null ? "Antigüedad: "+Math.floor(age/60)+" h "+age%60+" min" : "Antigüedad pendiente"}</small></div>
           </div>
           <div className="pipelineColumns">
             <div>
