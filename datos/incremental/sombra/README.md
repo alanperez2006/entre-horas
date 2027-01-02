@@ -39,13 +39,13 @@ Del 31/12/2026 13:00 al 14/01/2027 12:00.
 - Pronósticos guardados de Entre Horas y Open-Meteo: 22 y 21.
 - Horas sin emisión al vencer el plazo, respectivamente: 41 y 42.
 - Lecturas con 1, 2 y 3 h de margen: 19, 3 y 0.
-- Horas transcurridas: 38. Sin medición: 1. Comparables: 12.
+- Horas transcurridas: 38. Sin medición: 0. Comparables: 13.
 
 | Método | MAE °C | Sesgo °C | RMSE °C | Dentro de ±1 °C |
 |---|---:|---:|---:|---:|
-| Entre Horas | 0.366 | -0.244 | 0.462 | 100.0 % |
-| Última lectura | 0.500 | -0.333 | 0.707 | 100.0 % |
-| Open-Meteo | 0.442 | -0.175 | 0.552 | 100.0 % |
+| Entre Horas | 0.342 | -0.229 | 0.444 | 100.0 % |
+| Última lectura | 0.462 | -0.308 | 0.679 | 100.0 % |
+| Open-Meteo | 0.462 | -0.215 | 0.564 | 100.0 % |
 
 ## 48 h · Primeras 336 horas objetivo
 
@@ -54,7 +54,7 @@ Del 01/01/2027 14:00 al 15/01/2027 13:00.
 - Pronósticos guardados de Entre Horas y Open-Meteo: 21 y 20.
 - Horas sin emisión al vencer el plazo, respectivamente: 41 y 42.
 - Lecturas con 1, 2 y 3 h de margen: 18, 3 y 0.
-- Horas transcurridas: 13. Sin medición: 1. Comparables: 3.
+- Horas transcurridas: 13. Sin medición: 0. Comparables: 3.
 
 | Método | MAE °C | Sesgo °C | RMSE °C | Dentro de ±1 °C |
 |---|---:|---:|---:|---:|
