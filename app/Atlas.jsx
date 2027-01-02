@@ -28,11 +28,11 @@ function useArchive(initialArchive) {
     let request;
     async function refresh() {
       if (document.visibilityState === "hidden") return;
-      request?.abort();
+      if (request) return;
       const current = new AbortController();
       request = current;
       try {
-        const response = await fetch("/api/temperaturas", { cache: "no-store", signal: current.signal });
+        const response = await fetch("/api/temperaturas?minuto=" + Math.floor(Date.now() / 60000), { cache: "no-store", signal: current.signal });
         if (!response.ok) return;
         const latest = await response.json();
         if (active && !current.signal.aborted && latest.station === initialArchive.station && Object.keys(latest.days || {}).length) {
@@ -54,16 +54,22 @@ function useArchive(initialArchive) {
         }
       } catch {
         // Ante una interrupción, se mantienen los últimos datos disponibles.
+      } finally {
+        request = undefined;
       }
     }
     refresh();
-    const timer = window.setInterval(refresh, 2 * 60 * 1000);
+    const timer = window.setInterval(refresh, 60 * 1000);
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
     return () => {
       active = false;
       request?.abort();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
     };
   }, [initialArchive.station]);
   return archive;
@@ -340,6 +346,7 @@ export default function Atlas({ archive: initialArchive }) {
 
   function selectDate(next) {
     setDate(next);
+    if (next === today) setHour(null);
     if (local && next > today) {
       const options = leads.filter(h => archive.days[next]?.[h].some(Number.isFinite));
       if (options.length && !options.includes(lead)) setLead(options[0]);
@@ -415,7 +422,13 @@ export default function Atlas({ archive: initialArchive }) {
                 <strong>Hoy · En curso</strong>
                 <span>{lastMeasured >= 0
                   ? `Última medición a las ${clock(lastMeasured)} · ${day.observed.filter(Number.isFinite).length} de 24 horas registradas.`
-                  : "Aún no hay mediciones publicadas para hoy."} La estación publica una lectura por hora.</span>
+                  : "Aún no hay mediciones publicadas para hoy."} {lastMeasured < calendar.hour - 1
+                    ? "Faltan lecturas recientes. Volvemos a consultar cada minuto."
+                    : "La estación publica una lectura por hora."}</span>
+                {lastMeasured >= 0 && chosenHour !== null && <button type="button" onClick={() => setHour(null)}
+                  style={{color:"var(--sea)", textDecoration:"underline", background:"none", border:0, cursor:"pointer", font:"inherit"}}>
+                  Seguir la última medición
+                </button>}
               </div>}
               {local && (future || !available.includes(lead)) && <div className="dayStatus" role="status">
                 <strong>{future ? "Medición pendiente" : "Registro propio"}</strong>

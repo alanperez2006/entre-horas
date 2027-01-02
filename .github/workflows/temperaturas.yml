@@ -1,7 +1,10 @@
 name: Actualizar SPJC con AlanBot
 on:
   schedule:
-    - cron: '20,45 * * * *'
+    - cron: '14 * * * *'
+    - cron: '27 * * * *'
+    - cron: '41 * * * *'
+    - cron: '54 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -141,14 +144,31 @@ jobs:
           from urllib.request import Request, urlopen
           from http.client import HTTPException
           expected = json.loads(Path("datos/incremental/monitoreo/estado.json").read_bytes())["ultima"]
+          saved = json.loads(Path("data/spjc.json").read_bytes())
+          def visible():
+              # Verificar también la serie que consulta el navegador.
+              req = Request("https://entre-horas-indol.vercel.app/api/temperaturas?minuto=" + str(int(time.time() // 60)),
+                            headers={"Cache-Control":"no-cache"})
+              with urlopen(req, timeout=20) as response:
+                  live = json.load(response)
+              if live.get("station") != "SPJC":
+                  return False
+              for day in sorted(saved["days"])[-2:]:
+                  observed = live.get("days", {}).get(day, {}).get("observed", [])
+                  if len(observed) != 24:
+                      return False
+                  for hour, temp in enumerate(saved["days"][day]["observed"]):
+                      if temp is not None and observed[hour] != temp:
+                          return False
+              return True
           for attempt in range(24):
               time.sleep(8)
               req = Request("https://entre-horas-indol.vercel.app/api/estado", headers={"Cache-Control":"no-cache"})
               try:
                   with urlopen(req, timeout=6) as response:
                       actual = json.load(response).get("ultima")
-                  if actual == expected:
-                      print("Vercel confirmó la entrega", expected["inicio"], expected["ultima_medicion"])
+                  if actual == expected and visible():
+                      print("Vercel confirmó estado y temperaturas", expected["inicio"], expected["ultima_medicion"])
                       break
               except (OSError, ValueError, HTTPException):
                   continue

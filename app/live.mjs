@@ -49,8 +49,43 @@ export function archiveForecasts(data, dates) {
     [leads[i], series[field].slice(d * 24, d * 24 + 24).map(n => valid(n) ? n : null)]))]);
 }
 
+// NOAA distribuye los mismos METAR de SPJC. Solo aceptar informes horarios
+// con fecha, hora, identificador y temperatura verificables en el texto original.
+export function noaaReadings(reports, dates, now) {
+  if (!Array.isArray(reports)) throw Error("Respuesta METAR inválida");
+  const rows = ["station,valid,tmpc,metar"];
+  for (const r of reports) {
+    if (r?.icaoId !== "SPJC" || r.metarType !== "METAR" || !Number.isInteger(r.obsTime) ||
+        !Number.isInteger(r.temp) || !valid(r.temp) || typeof r.rawOb !== "string" ||
+        /[\r\n]/.test(r.rawOb) || !/^METAR (?:COR )?SPJC /.test(r.rawOb)) continue;
+    const t = r.obsTime * 1000;
+    if (t % 3600000 || Date.parse(r.reportTime) !== t || t > now.getTime() ||
+        t < now.getTime() - 48 * 3600000) continue;
+    const local = new Date(t - 5 * 3600000).toISOString().slice(0, 16).replace("T", " ");
+    rows.push(["SPJC", local, r.temp, r.rawOb.slice(6)].join(","));
+  }
+  return iemReadings(rows.join("\n"), dates, now);
+}
+
+const noaaURL = "https://aviationweather.gov/api/data/metar?ids=SPJC&format=json&hours=48";
+let recent;
+function noaa(fetcher) {
+  if (fetcher !== fetch) return request(noaaURL, fetcher, "json");
+  // Agrupar llamadas concurrentes y limitar las consultas por instancia.
+  if (!recent || Date.now() >= recent.until) {
+    recent = { until: Date.now() + 60000, value: request(noaaURL, fetcher, "json") };
+  }
+  return recent.value;
+}
+
+export function currentReading(archive, now) {
+  const hour = (now.getUTCHours() + 19) % 24;
+  return valid(archive.days[dayInLima(now)]?.observed[hour]);
+}
+
 async function request(url, fetcher, format) {
-  const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(9000) });
+  const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(12000),
+    headers: { "User-Agent": "EntreHoras/1.0 (https://github.com/alanperez2006/entre-horas)" } });
   if (!response.ok) throw Error("HTTP " + response.status);
   return response[format]();
 }
@@ -73,12 +108,19 @@ export async function liveArchive(base, now = new Date(), fetcher = fetch) {
     });
     for (const [key, value] of Object.entries({ tz: "America/Lima", format: "onlycomma", latlon: "no",
       elev: "no", missing: "M", trace: "T", direct: "no", report_type: "3" })) query.set(key, value);
-    tasks.push(request("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?" + query, fetcher, "text")
-      .then(body => {
-        for (const { date, hour, temp } of iemReadings(body, dates, now)) {
-          days[date].observed[hour] ??= temp;
+    const iem = request("https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?" + query, fetcher, "text")
+      .then(body => iemReadings(body, dates, now));
+    const backup = noaa(fetcher).then(body => noaaReadings(body, dates, now));
+    tasks.push(Promise.allSettled([iem, backup]).then(results => {
+      // El archivo tiene prioridad, seguido de IEM y por último NOAA.
+      for (const result of results) {
+        if (result.status === "rejected") {
+          console.warn("METAR SPJC", result.reason?.message);
+          continue;
         }
-      }));
+        for (const { date, hour, temp } of result.value) days[date].observed[hour] ??= temp;
+      }
+    }));
   }
   if (needsForecast) {
     const query = new URLSearchParams({ latitude: "-12.02329", longitude: "-77.10802", elevation: "13",

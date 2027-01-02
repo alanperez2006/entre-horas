@@ -52,7 +52,7 @@ function SourceCards({ archive }) {
       <div className="methodSource methodObserved">
         <div className="methodSourceType"><span className="methodIcon"><MapPin size={25} strokeWidth={1.65} aria-hidden="true"/></span><span>Medición</span></div>
         <h3>Aeropuerto Jorge Chávez</h3>
-        <p>Informes meteorológicos horarios de la estación SPJC, en el Callao, publicados por Iowa Environmental Mesonet (IEM). Si falta una lectura de hoy o de ayer, la página consulta IEM directamente. El registro de AlanBot se actualiza por separado.</p>
+        <p>Informes meteorológicos horarios de la estación SPJC, en el Callao, publicados por Iowa Environmental Mesonet (IEM). Si falta una lectura de hoy o de ayer, consultamos los reportes METAR del mismo aeropuerto en IEM y en el Aviation Weather Center de NOAA. El registro de AlanBot se actualiza por separado.</p>
         <dl className="methodFacts">
           <div><dt>Estación</dt><dd>SPJC · {archive.elevation} m s. n. m.</dd></div>
           <div><dt>Ubicación</dt><dd>{archive.coordinates.join(", ")}</dd></div>
@@ -281,7 +281,7 @@ export default function Methodology({ archive }) {
       <section className="methodSection methodQuality" aria-labelledby="method-quality">
         <h2 id="method-quality">Actualización y calidad de los datos</h2>
         <div className="methodQualityGrid">
-          <div><Clock3 size={25} aria-hidden="true"/><h3>Actualización horaria</h3><p>La página consulta las mediciones al abrirla y cada dos minutos mientras está visible. El aeropuerto publica un informe por hora. AlanBot guarda el historial y los pronósticos por separado.</p></div>
+          <div><Clock3 size={25} aria-hidden="true"/><h3>Actualización horaria</h3><p>La página consulta las mediciones al abrirla y cada minuto mientras está visible. El aeropuerto publica un informe por hora. AlanBot guarda el historial y los pronósticos por separado.</p></div>
           <div><Check size={25} aria-hidden="true"/><h3>Cobertura y datos faltantes</h3><p>Las horas futuras quedan pendientes. Si un informe mezcla estaciones, excluimos esa medición. Ante una demora conservamos el último dato válido. Los huecos se dejan sin estimar y se excluyen del cálculo.</p></div>
           <div><ThermometerSun size={25} aria-hidden="true"/><h3>Precisión de la medición</h3><p>La temperatura observada se reporta en grados enteros, aunque el pronóstico tenga decimales. Una coincidencia significa igualdad con el dato publicado, no una exactitud física ilimitada.</p></div>
         </div>
