@@ -1,14 +1,14 @@
 # Entre Horas · Prueba en vivo en el Callao
 
-Última hora revisada: 02/01/2027 01:00 (Lima).
+Última hora revisada: 02/01/2027 02:00 (Lima).
 
 ## Última ronda de pronósticos
 
 | Plazo | Hora objetivo | Entre Horas | Open-Meteo | Lectura usada |
 |---|---|---:|---:|---|
-| 24 h | 03/01/2027 02:00 | 27.02 °C | 26.50 °C | 02/01 01:00 |
-| 48 h | 04/01/2027 02:00 | 27.12 °C | 26.40 °C | 02/01 01:00 |
-| 72 h | 05/01/2027 02:00 | 27.22 °C | 26.40 °C | 02/01 01:00 |
+| 24 h | 03/01/2027 03:00 | 27.00 °C | 26.30 °C | 02/01 01:00 |
+| 48 h | 04/01/2027 03:00 | 27.09 °C | 26.30 °C | 02/01 01:00 |
+| 72 h | 05/01/2027 03:00 | 27.20 °C | 26.40 °C | 02/01 01:00 |
 
 Cada fila apunta a una fecha distinta. Los resultados se evalúan al llegar la medición del aeropuerto. Las revisiones actualizan los errores y conservan los pronósticos.
 
@@ -36,10 +36,10 @@ Para considerar el cambio se requieren al menos 303 de 336 horas comunes (90 %) 
 
 Del 31/12/2026 13:00 al 14/01/2027 12:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 21 y 20.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 22 y 21.
 - Horas sin emisión al vencer el plazo, respectivamente: 41 y 42.
-- Lecturas con 1, 2 y 3 h de margen: 19, 2 y 0.
-- Horas transcurridas: 37. Sin medición: 0. Comparables: 12.
+- Lecturas con 1, 2 y 3 h de margen: 19, 3 y 0.
+- Horas transcurridas: 38. Sin medición: 1. Comparables: 12.
 
 | Método | MAE °C | Sesgo °C | RMSE °C | Dentro de ±1 °C |
 |---|---:|---:|---:|---:|
@@ -51,10 +51,10 @@ Del 31/12/2026 13:00 al 14/01/2027 12:00.
 
 Del 01/01/2027 14:00 al 15/01/2027 13:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 20 y 19.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 21 y 20.
 - Horas sin emisión al vencer el plazo, respectivamente: 41 y 42.
-- Lecturas con 1, 2 y 3 h de margen: 18, 2 y 0.
-- Horas transcurridas: 12. Sin medición: 0. Comparables: 3.
+- Lecturas con 1, 2 y 3 h de margen: 18, 3 y 0.
+- Horas transcurridas: 13. Sin medición: 1. Comparables: 3.
 
 | Método | MAE °C | Sesgo °C | RMSE °C | Dentro de ±1 °C |
 |---|---:|---:|---:|---:|
@@ -66,9 +66,9 @@ Del 01/01/2027 14:00 al 15/01/2027 13:00.
 
 Del 02/01/2027 14:00 al 16/01/2027 13:00.
 
-- Pronósticos guardados de Entre Horas y Open-Meteo: 20 y 19.
+- Pronósticos guardados de Entre Horas y Open-Meteo: 21 y 20.
 - Horas sin emisión al vencer el plazo, respectivamente: 41 y 42.
-- Lecturas con 1, 2 y 3 h de margen: 18, 2 y 0.
+- Lecturas con 1, 2 y 3 h de margen: 18, 3 y 0.
 - Horas transcurridas: 0. Sin medición: 0. Comparables: 0.
 
 Aún no hay horas con ambas predicciones y medición.
